@@ -45,6 +45,7 @@
 | FEATURE_HIDE_USER_DIRECT_PERMISSIONS_FOR_NON_SUPER_ADMINS | "true"                                   | Would hide the user direct permissions for non-super admin users in User Permissions                             |
 | FEATURE_ACTION_AUDIOS_ENABLE                              | true                                     | Would enable audios in dashboard                                                                                 |     |
 | FEATURE_BULK_RESTART_WORKLOADS_FROM_RB                    | deployment,rollout,daemonset,statefulset | Enables the bulk operations in the resource browser for specific workload type.                                  |
+| FEATURE_RB_PORT_FORWARD_ENABLE                            | false                                    | Shows "Port forward" for Services in the resource browser. Needs ENABLE_RB_PORT_FORWARD_PROXY=true in the orchestrator. |
 | FEATURE_USER_DEFINED_GITOPS_REPO_ENABLE                   | false                                    | If enabled user can pass the manual gitops repo                                                                  |
 | SENTRY_RELEASE_VERSION                                    |                                          | Sentry release Version                                                                                           |
 | LOGIN_PAGE_IMAGE                                          |                                          | Login page image url                                                                                             |

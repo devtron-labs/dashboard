@@ -63,6 +63,11 @@ const getResourceScanDetails: ({
 )
 
 const RBRestartWorkloadModal = importComponentFromFELibrary('RBRestartWorkloadModal', null, 'function')
+const PortForwardModal = importComponentFromFELibrary('PortForwardModal', null, 'function')
+
+// TODO: move to ResourceBrowserActionMenuEnum in devtron-fe-common-lib
+const PORT_FORWARD_MENU_ID = 'port-forward'
+type ActionMenuItemIdType = ResourceBrowserActionMenuEnum | typeof PORT_FORWARD_MENU_ID
 
 const ResourceBrowserActionMenu = forwardRef(
     (
@@ -83,6 +88,7 @@ const ResourceBrowserActionMenu = forwardRef(
         const [showDeleteDialog, setShowDeleteDialog] = useState(false)
         const [showRestartModal, setShowRestartModal] = useState(false)
         const [showVulnerabilityModal, setShowVulnerabilityModal] = useState(false)
+        const [showPortForwardModal, setShowPortForwardModal] = useState(false)
 
         const resource = {
             name: String(resourceData.name),
@@ -116,7 +122,12 @@ const ResourceBrowserActionMenu = forwardRef(
             installedModuleMap.current?.[ModuleNameMap.SECURITY_TRIVY],
         )
 
-        const onActionMenuClick: ActionMenuProps<ResourceBrowserActionMenuEnum>['onClick'] = (item) => {
+        const showPortForward =
+            !!PortForwardModal &&
+            !!window._env_.FEATURE_RB_PORT_FORWARD_ENABLE &&
+            selectedResource?.gvk?.Kind === Nodes.Service
+
+        const onActionMenuClick: ActionMenuProps<ActionMenuItemIdType>['onClick'] = (item) => {
             switch (item.id) {
                 case ResourceBrowserActionMenuEnum.manifest:
                 case ResourceBrowserActionMenuEnum.events:
@@ -142,6 +153,9 @@ const ResourceBrowserActionMenu = forwardRef(
                 case ResourceBrowserActionMenuEnum.vulnerability:
                     handleShowVulnerabilityModal()
                     return
+                case PORT_FORWARD_MENU_ID:
+                    setShowPortForwardModal(true)
+                    return
                 default:
                     // eslint-disable-next-line no-console
                     console.warn(`No action defined for menu item: ${item.id}`)
@@ -154,9 +168,13 @@ const ResourceBrowserActionMenu = forwardRef(
             setShowRestartModal(false)
         }
 
+        const onPortForwardModalClose = () => {
+            setShowPortForwardModal(false)
+        }
+
         return (
             <>
-                <ActionMenu<ResourceBrowserActionMenuEnum>
+                <ActionMenu<ActionMenuItemIdType>
                     id={id}
                     onClick={onActionMenuClick}
                     position="bottom"
@@ -182,7 +200,7 @@ const ResourceBrowserActionMenu = forwardRef(
                                               id: ResourceBrowserActionMenuEnum.restart,
                                               label: 'Restart',
                                               startIcon: { name: 'ic-arrows-clockwise' },
-                                          } as ActionMenuItemType<ResourceBrowserActionMenuEnum>,
+                                          } as ActionMenuItemType<ActionMenuItemIdType>,
                                       ]
                                     : []),
                                 ...(selectedResource?.gvk?.Kind === Nodes.Pod
@@ -191,12 +209,12 @@ const ResourceBrowserActionMenu = forwardRef(
                                               id: ResourceBrowserActionMenuEnum.logs,
                                               label: 'Logs',
                                               startIcon: { name: 'ic-logs' },
-                                          } as ActionMenuItemType<ResourceBrowserActionMenuEnum>,
+                                          } as ActionMenuItemType<ActionMenuItemIdType>,
                                           {
                                               id: ResourceBrowserActionMenuEnum.terminal,
                                               label: 'Terminal',
                                               startIcon: { name: 'ic-terminal-fill' },
-                                          } as ActionMenuItemType<ResourceBrowserActionMenuEnum>,
+                                          } as ActionMenuItemType<ActionMenuItemIdType>,
                                       ]
                                     : []),
                                 ...(showResourceScanModal && SecurityModal
@@ -205,7 +223,16 @@ const ResourceBrowserActionMenu = forwardRef(
                                               id: ResourceBrowserActionMenuEnum.vulnerability,
                                               label: 'Check vulnerabilities',
                                               startIcon: { name: 'ic-bug' },
-                                          } as ActionMenuItemType<ResourceBrowserActionMenuEnum>,
+                                          } as ActionMenuItemType<ActionMenuItemIdType>,
+                                      ]
+                                    : []),
+                                ...(showPortForward
+                                    ? [
+                                          {
+                                              id: PORT_FORWARD_MENU_ID,
+                                              label: 'Port forward',
+                                              startIcon: { name: 'ic-arrow-square-out' },
+                                          } as ActionMenuItemType<ActionMenuItemIdType>,
                                       ]
                                     : []),
                                 ...(!hideDeleteResource
@@ -215,7 +242,7 @@ const ResourceBrowserActionMenu = forwardRef(
                                               label: 'Delete',
                                               type: 'negative',
                                               startIcon: { name: 'ic-delete' },
-                                          } as ActionMenuItemType<ResourceBrowserActionMenuEnum>,
+                                          } as ActionMenuItemType<ActionMenuItemIdType>,
                                       ]
                                     : []),
                             ],
@@ -252,6 +279,14 @@ const ResourceBrowserActionMenu = forwardRef(
                         error={resourceScanError}
                         responseData={resourceScanResponse?.result}
                         hidePolicy
+                    />
+                )}
+
+                {showPortForward && showPortForwardModal && (
+                    <PortForwardModal
+                        resource={resource}
+                        getManifestResource={getManifestResource}
+                        onClose={onPortForwardModalClose}
                     />
                 )}
 

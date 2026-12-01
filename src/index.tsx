@@ -33,6 +33,14 @@ import {
 
 import App from './App'
 
+declare module '@devtron-labs/devtron-fe-common-lib' {
+    // TODO: move FEATURE_RB_PORT_FORWARD_ENABLE into customEnv in devtron-fe-common-lib, then remove this block.
+    interface customEnv {
+        /** Shows "Port forward" for Services in the resource browser. */
+        FEATURE_RB_PORT_FORWARD_ENABLE?: boolean
+    }
+}
+
 declare global {
     interface Window {
         _env_: customEnv
@@ -160,6 +168,7 @@ if (!window || !window._env_) {
         FEATURE_SWAP_TRAFFIC_ENABLE: true,
         FEATURE_BULK_RESTART_WORKLOADS_FROM_RB: 'deployment,rollout,daemonset,statefulset',
         FEATURE_RB_SYNC_CLUSTER_ENABLE: true,
+        FEATURE_RB_PORT_FORWARD_ENABLE: false,
         FEATURE_PROMO_EMBEDDED_IFRAME_URL: '',
         FEATURE_DEFAULT_MERGE_STRATEGY: OverrideMergeStrategyType.PATCH,
         FEATURE_DEFAULT_LANDING_RB_ENABLE: false,
