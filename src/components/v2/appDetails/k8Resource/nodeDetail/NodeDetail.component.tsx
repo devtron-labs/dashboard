@@ -83,6 +83,7 @@ const ToggleManifestConfigurationMode = importComponentFromFELibrary(
     'function',
 )
 const RBRestartWorkloadModal = importComponentFromFELibrary('RBRestartWorkloadModal', null, 'function')
+const PortForwardModal = importComponentFromFELibrary('PortForwardModal', null, 'function')
 
 const NodeDetailComponent = ({
     loadingResources,
@@ -111,6 +112,7 @@ const NodeDetailComponent = ({
         isResourceBrowserView && nodeType === Nodes.Pod.toLowerCase(),
     )
     const [showRestartModal, setShowRestartModal] = useState(false)
+    const [showPortForwardModal, setShowPortForwardModal] = useState(false)
     const [selectedContainer, setSelectedContainer] = useState<Map<string, string>>(new Map())
     const [showEphemeralContainerDrawer, setShowEphemeralContainerDrawer] = useState<boolean>(false)
     const [ephemeralContainerType, setEphemeralContainerType] = useState<string>(EDITOR_VIEW.BASIC)
@@ -530,6 +532,19 @@ const NodeDetailComponent = ({
         setShowRestartModal(true)
     }
 
+    const showPortForward =
+        !!PortForwardModal &&
+        !!window._env_.FEATURE_RB_PORT_FORWARD_ENABLE &&
+        nodeType?.toLowerCase() === Nodes.Service.toLowerCase()
+
+    const openPortForwardModal = () => {
+        setShowPortForwardModal(true)
+    }
+
+    const closePortForwardModal = () => {
+        setShowPortForwardModal(false)
+    }
+
     return (
         <>
             <div className="w-100 pr-20 pl-20 bg__primary flex border__secondary--bottom dc__content-space h-32">
@@ -578,11 +593,23 @@ const NodeDetailComponent = ({
                         )}
                 </div>
                 {isResourceBrowserView &&
-                    !hideDeleteButton && ( // hide delete button if resource is deleted or user is not authorized
-                        <span className="flex left fw-6 cr-5 ml-16 fs-12 cursor" onClick={toggleDeleteDialog}>
-                            <DeleteIcon className="icon-dim-16 mr-5 scr-5" />
-                            {CLUSTER_NODE_ACTIONS_LABELS.delete}
-                        </span>
+                    !hideDeleteButton && ( // hide actions if resource is deleted or user is not authorized
+                        <div className="flex dc__gap-16 ml-16">
+                            {showPortForward && (
+                                <Button
+                                    dataTestId="port-forward-button"
+                                    variant={ButtonVariantType.text}
+                                    size={ComponentSizeType.small}
+                                    startIcon={<Icon name="ic-arrow-square-out" color={null} />}
+                                    onClick={openPortForwardModal}
+                                    text="Port forward"
+                                />
+                            )}
+                            <span className="flex left fw-6 cr-5 fs-12 cursor" onClick={toggleDeleteDialog}>
+                                <DeleteIcon className="icon-dim-16 mr-5 scr-5" />
+                                {CLUSTER_NODE_ACTIONS_LABELS.delete}
+                            </span>
+                        </div>
                     )}
             </div>
             {renderPodTerminal()}
@@ -707,6 +734,13 @@ const NodeDetailComponent = ({
                     toggleDeleteDialog={toggleDeleteDialog}
                     removeTabByIdentifier={removeTabByIdentifier}
                     handleClearBulkSelection={noop}
+                />
+            )}
+            {isResourceBrowserView && showPortForward && showPortForwardModal && (
+                <PortForwardModal
+                    resource={selectedResource}
+                    getManifestResource={getManifestResource}
+                    onClose={closePortForwardModal}
                 />
             )}
             {RBRestartWorkloadModal && showRestartModal && (
