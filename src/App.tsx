@@ -43,6 +43,8 @@ import './css/application.scss'
 const NavigationRoutes = lazy(() => import('./components/common/navigation/NavigationRoutes'))
 const Login = lazy(() => import('./components/login/Login'))
 const GenericDirectApprovalModal = importComponentFromFELibrary('GenericDirectApprovalModal')
+const McpAuthorize = importComponentFromFELibrary('McpAuthorize', null, 'function')
+const MCP_ROUTES = importComponentFromFELibrary('MCP_ROUTES', null, 'function')
 
 const App = () => {
     const [errorPage, setErrorPage] = useState<boolean>(false)
@@ -167,6 +169,10 @@ const App = () => {
                             .map(({ path, component }) => (
                                 <Route key={path} path={path} element={component} />
                             ))}
+                        {/* OAuth consent for MCP clients: any logged-in user, outside the navigation shell */}
+                        {McpAuthorize && MCP_ROUTES && !window._env_.K8S_CLIENT && (
+                            <Route path={MCP_ROUTES.AUTHORIZE} element={<McpAuthorize />} />
+                        )}
                         <Route path="/*" element={<NavigationRoutes reloadVersionConfig={reloadVersionConfig} />} />
                     </Routes>
                 </BreadcrumbStore>
