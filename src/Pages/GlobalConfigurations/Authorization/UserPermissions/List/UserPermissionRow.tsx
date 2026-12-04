@@ -43,17 +43,42 @@ import { deleteUser } from '../../authorization.service'
 import { useAuthorizationBulkSelection } from '../../Shared/components/BulkSelection'
 import { LAST_LOGIN_TIME_NULL_STATE } from '../constants'
 import { DeleteUserPermission } from '../DeleteUserPermission'
-import { getIsAdminOrSystemUser } from '../utils'
-import { DEFAULT_USER_TOOLTIP_CONTENT } from './constants'
+import { getIsAdminOrSystemUser, getUserPermissionGridClassName } from '../utils'
+import { DEFAULT_USER_TOOLTIP_CONTENT, SHOW_LAST_AGENT_ACCESS } from './constants'
 import { UserPermissionRowProps } from './types'
 
 const StatusCell = importComponentFromFELibrary('StatusCell', null, 'function')
 const UserGroupCell = importComponentFromFELibrary('UserGroupCell', null, 'function')
 
+/**
+ * Shows the relative time, with the full time in a tooltip
+ */
+const AccessTimeCell = ({ time }: { time: string }) => (
+    <ConditionalWrap
+        condition={time !== LAST_LOGIN_TIME_NULL_STATE}
+        // eslint-disable-next-line react/no-unstable-nested-components
+        wrap={(child) => (
+            <Tippy
+                content={moment(time).format(Moment12HourFormat)}
+                className="default-tt"
+                placement="left"
+                arrow={false}
+            >
+                {child}
+            </Tippy>
+        )}
+    >
+        <span className="dc__ellipsis-right">
+            {time === LAST_LOGIN_TIME_NULL_STATE ? time : handleUTCTime(time, true)}
+        </span>
+    </ConditionalWrap>
+)
+
 const UserPermissionRow = ({
     id,
     emailId,
     lastLoginTime,
+    lastAgentAccessTime,
     userStatus,
     timeToLive,
     index,
@@ -91,9 +116,7 @@ const UserPermissionRow = ({
         <>
             {/* dc__visible-hover is required for status cell and checkbox */}
             <div
-                className={`user-permission__row ${
-                    showStatus ? 'user-permission__row--with-status' : ''
-                } dc__visible-hover dc__visible-hover--parent dc__opacity-hover dc__opacity-hover--parent pl-20 pr-20 ${
+                className={`${getUserPermissionGridClassName('row', showStatus)} dc__visible-hover dc__visible-hover--parent dc__opacity-hover dc__opacity-hover--parent pl-20 pr-20 ${
                     isChecked && !isAdminOrSystemUser ? 'bc-b50' : ''
                 } dc__hover-n50`}
             >
@@ -142,26 +165,8 @@ const UserPermissionRow = ({
                     </span>
                 )}
                 {showStatus && <UserGroupCell userGroups={userGroups} />}
-                <ConditionalWrap
-                    condition={lastLoginTime !== LAST_LOGIN_TIME_NULL_STATE}
-                    // eslint-disable-next-line react/no-unstable-nested-components
-                    wrap={(child) => (
-                        <Tippy
-                            content={moment(lastLoginTime).format(Moment12HourFormat)}
-                            className="default-tt"
-                            placement="left"
-                            arrow={false}
-                        >
-                            {child}
-                        </Tippy>
-                    )}
-                >
-                    <span className="dc__ellipsis-right">
-                        {lastLoginTime === LAST_LOGIN_TIME_NULL_STATE
-                            ? lastLoginTime
-                            : handleUTCTime(lastLoginTime, true)}
-                    </span>
-                </ConditionalWrap>
+                <AccessTimeCell time={lastLoginTime} />
+                {SHOW_LAST_AGENT_ACCESS && <AccessTimeCell time={lastAgentAccessTime} />}
                 {showStatus && (
                     <StatusCell
                         userStatus={userStatus}

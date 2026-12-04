@@ -22,7 +22,7 @@ import { importComponentFromFELibrary } from '../../../../../components/common'
 import { useAuthorizationContext } from '../../AuthorizationProvider'
 import { getRoleFiltersToExport } from '../../utils'
 import { LAST_LOGIN_TIME_NULL_STATE } from '../constants'
-import { USER_EXPORT_HEADER_ROW, USER_EXPORT_HEADERS } from './constants'
+import { SHOW_LAST_AGENT_ACCESS, USER_EXPORT_HEADER_ROW, USER_EXPORT_HEADERS } from './constants'
 import ExportConfigurationDialog from './ExportConfigurationDialog'
 import { ExportConfigurationDialogProps, ExportUserPermissionCSVDataType, UserPermissionListHeaderProps } from './types'
 
@@ -33,6 +33,9 @@ const getUserExportToCsvConfiguration = importComponentFromFELibrary(
     'function',
 )
 const showStatus = !!getStatusExportText
+
+const getAccessTimeForExport = (time: string) =>
+    time === LAST_LOGIN_TIME_NULL_STATE ? time : getFormattedUTCTimeForExport(time)
 
 const ExportUserPermissionsToCsv = ({
     disabled,
@@ -89,10 +92,10 @@ const ExportUserPermissionsToCsv = ({
                           isDeleted: _user.isDeleted,
                       }
                     : {}),
-                lastLoginTime:
-                    _user.lastLoginTime === LAST_LOGIN_TIME_NULL_STATE
-                        ? _user.lastLoginTime
-                        : getFormattedUTCTimeForExport(_user.lastLoginTime),
+                lastLoginTime: getAccessTimeForExport(_user.lastLoginTime),
+                ...(SHOW_LAST_AGENT_ACCESS
+                    ? { lastAgentAccessTime: getAccessTimeForExport(_user.lastAgentAccessTime) }
+                    : {}),
                 superAdmin: _user.superAdmin,
                 group: '-',
                 project: '-',

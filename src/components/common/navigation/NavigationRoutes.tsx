@@ -124,6 +124,9 @@ const ViewIsPipelineRBACConfigured: FunctionComponent<{
     handleUpdatePipelineRBACViewSelectedTab: (selectedTab: ViewIsPipelineRBACConfiguredRadioTabs) => void
 }> = importComponentFromFELibrary('ViewIsPipelineRBACConfigured', null, 'function')
 const LicenseInfoDialog = importComponentFromFELibrary('LicenseInfoDialog', null, 'function')
+const McpConnect = importComponentFromFELibrary('McpConnect', null, 'function')
+const MCP_ROUTES = importComponentFromFELibrary('MCP_ROUTES', null, 'function')
+const MCP_PROFILE_MENU_LINK = importComponentFromFELibrary('MCP_PROFILE_MENU_LINK', null, 'function')
 const AIResponseWidget = importComponentFromFELibrary('AIResponseWidget', null, 'function')
 const DataProtectionManagementRouter = importComponentFromFELibrary('DataProtectionManagementRouter', null, 'function')
 const CostVisibilityRenderProvider: FunctionComponent<CostVisibilityRenderProviderProps> | null =
@@ -654,6 +657,15 @@ const NavigationRoutes = ({ reloadVersionConfig }: Readonly<NavigationRoutesType
                                                         />,
                                                     ]
                                                   : []),
+                                              ...(McpConnect && MCP_ROUTES && !window._env_.K8S_CLIENT
+                                                  ? [
+                                                        <Route
+                                                            key={MCP_ROUTES.CONNECT_ROUTE}
+                                                            path={MCP_ROUTES.CONNECT_ROUTE}
+                                                            element={<McpConnect />}
+                                                        />,
+                                                    ]
+                                                  : []),
                                               <Route
                                                   key={BASE_ROUTES.GETTING_STARTED}
                                                   path={BASE_ROUTES.GETTING_STARTED}
@@ -776,6 +788,8 @@ const NavigationRoutes = ({ reloadVersionConfig }: Readonly<NavigationRoutesType
                             handleUpdatePipelineRBACViewSelectedTab={handleUpdatePipelineRBACViewSelectedTab}
                         />
                     ) : null,
+                profileMenuLinks:
+                    McpConnect && MCP_PROFILE_MENU_LINK && !window._env_.K8S_CLIENT ? [MCP_PROFILE_MENU_LINK] : [],
                 handleOpenLicenseInfoDialog,
                 licenseData,
                 setLicenseData,
