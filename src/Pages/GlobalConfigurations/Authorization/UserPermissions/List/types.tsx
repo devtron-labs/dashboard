@@ -86,6 +86,7 @@ export interface ExportUserPermissionCSVDataType {
     status?: string
     isDeleted?: boolean
     lastLoginTime: string
+    lastAgentAccessTime?: string
     superAdmin: boolean
     group: string
     project: string

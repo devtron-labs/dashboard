@@ -25,6 +25,11 @@ import { ExportUserPermissionCSVDataType } from './types'
 
 const showStatus = !!importComponentFromFELibrary('StatusHeaderCell', null, 'function')
 
+/**
+ * Last agent access is tracked only when the enterprise library provides MCP
+ */
+export const SHOW_LAST_AGENT_ACCESS = !!importComponentFromFELibrary('MCP_ROUTES', null, 'function')
+
 export const userListLoading: User[] = Array.from(Array(DEFAULT_SHIMMER_LOADING_TABLE_ROWS).keys()).map((index) => ({
     id: index,
     emailId: '',
@@ -54,6 +59,11 @@ export const USER_EXPORT_HEADERS: ExportToCsvProps<keyof ExportUserPermissionCSV
           ] satisfies ExportToCsvProps<keyof ExportUserPermissionCSVDataType>['headers'])
         : []),
     { label: 'Last login time', key: 'lastLoginTime' },
+    ...(SHOW_LAST_AGENT_ACCESS
+        ? ([{ label: 'Last agent access time', key: 'lastAgentAccessTime' }] satisfies ExportToCsvProps<
+              keyof ExportUserPermissionCSVDataType
+          >['headers'])
+        : []),
     { label: 'Super admin', key: 'superAdmin' },
     { label: 'Group permissions', key: 'group' },
     { label: 'Project', key: 'project' },
@@ -80,6 +90,7 @@ export const USER_EXPORT_HEADER_ROW = {
           }
         : {}),
     lastLoginTime: 'Last login time',
+    ...(SHOW_LAST_AGENT_ACCESS ? { lastAgentAccessTime: 'Last agent access time' } : {}),
     superAdmin: 'Super admin',
     group: 'Group permissions',
     project: 'Project',

@@ -149,9 +149,13 @@ const transformRoleFilters = (
     return parsedRoleFilters
 }
 
+const getFormattedAccessTime = (time: string): string =>
+    time === ZERO_TIME_STRING || !time ? LAST_LOGIN_TIME_NULL_STATE : moment(time).format(Moment12HourFormat)
+
 export const transformUserResponse = (_user: UserDto): User => {
     const {
         lastLoginTime,
+        lastAgentAccessTime,
         timeoutWindowExpression,
         email_id: emailId,
         userStatus,
@@ -169,10 +173,8 @@ export const transformUserResponse = (_user: UserDto): User => {
     return {
         ...user,
         emailId,
-        lastLoginTime:
-            lastLoginTime === ZERO_TIME_STRING || !lastLoginTime
-                ? LAST_LOGIN_TIME_NULL_STATE
-                : moment(lastLoginTime).format(Moment12HourFormat),
+        lastLoginTime: getFormattedAccessTime(lastLoginTime),
+        lastAgentAccessTime: getFormattedAccessTime(lastAgentAccessTime),
         userStatus: getUserStatus(userStatus, timeToLive),
         timeToLive,
         userRoleGroups:

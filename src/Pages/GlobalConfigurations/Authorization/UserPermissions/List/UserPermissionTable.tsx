@@ -24,7 +24,8 @@ import {
 import { importComponentFromFELibrary } from '../../../../../components/common'
 import { useAuthorizationBulkSelection } from '../../Shared/components/BulkSelection'
 import { handleToggleCheckForBulkSelection } from '../../utils'
-import { userListLoading } from './constants'
+import { getUserPermissionGridClassName } from '../utils'
+import { SHOW_LAST_AGENT_ACCESS, userListLoading } from './constants'
 import { UserPermissionTableProps } from './types'
 import UserPermissionRow from './UserPermissionRow'
 
@@ -63,9 +64,7 @@ const UserPermissionTable = ({
     return (
         <div className="flexbox-col flex-grow-1 show-shimmer-loading">
             <div
-                className={`user-permission__header ${
-                    showStatus ? 'user-permission__header--with-status' : ''
-                } cn-7 fs-12 fw-6 lh-20 dc__uppercase pl-20 pr-20 dc__border-bottom dc__position-sticky dc__top-0 bg__primary dc__zi-1`}
+                className={`${getUserPermissionGridClassName('header', showStatus)} cn-7 fs-12 fw-6 lh-20 dc__uppercase pl-20 pr-20 dc__border-bottom dc__position-sticky dc__top-0 bg__primary dc__zi-1`}
             >
                 {isLoading ? (
                     <span className="child child-shimmer-loading" />
@@ -87,21 +86,21 @@ const UserPermissionTable = ({
                     sortOrder={sortOrder}
                     disabled={isActionsDisabled}
                 />
+                {SHOW_LAST_AGENT_ACCESS && <SortableTableHeaderCell title="Last agent access" isSortable={false} />}
                 {showStatus && <StatusHeaderCell />}
                 <span />
             </div>
             {isLoading ? (
                 userListLoading.map((user) => (
                     <div
-                        className={`user-permission__row ${
-                            showStatus ? 'user-permission__row--with-status' : ''
-                        } pl-20 pr-20`}
+                        className={`${getUserPermissionGridClassName('row', showStatus)} pl-20 pr-20`}
                         key={`user-list-${user.id}`}
                     >
                         <span className="child child-shimmer-loading" />
                         <span className="child child-shimmer-loading" />
                         {showStatus && <span className="child child-shimmer-loading" />}
                         <span className="child child-shimmer-loading" />
+                        {SHOW_LAST_AGENT_ACCESS && <span className="child child-shimmer-loading" />}
                         {showStatus && <span className="child child-shimmer-loading" />}
                     </div>
                 ))

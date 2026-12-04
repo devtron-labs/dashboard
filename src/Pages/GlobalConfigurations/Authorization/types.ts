@@ -147,6 +147,13 @@ export interface UserDto
      */
     lastLoginTime?: string
     /**
+     * Last time an AI agent (MCP client) acted as the user
+     * Note: Go zero time means never. Enterprise only.
+     *
+     * @default ''
+     */
+    lastAgentAccessTime?: string
+    /**
      * Expression for the time until which the user is active
      * Note: Only a user with status 'active' can have 'timeoutWindowExpression'
      *

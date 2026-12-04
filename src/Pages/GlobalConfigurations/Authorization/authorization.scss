@@ -77,6 +77,15 @@
         &--with-status {
             grid-template-columns: 40px 250px 200px 150px minmax(200px, auto) 52px;
         }
+
+        &--with-agent-access {
+            grid-template-columns: 40px 250px 150px minmax(150px, auto) 52px;
+        }
+
+        // Narrower columns keep the extra "Last agent access" column inside a 1440px wide screen
+        &--with-status-and-agent-access {
+            grid-template-columns: 40px minmax(200px, 250px) 180px 130px 140px minmax(180px, auto) 52px;
+        }
     }
 
     &__header {
