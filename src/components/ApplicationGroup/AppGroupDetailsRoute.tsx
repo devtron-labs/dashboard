@@ -24,13 +24,17 @@ import {
     BreadCrumb,
     DeleteConfirmationModal,
     DOCUMENTATION,
+    ErrorScreenManager,
     GenericEmptyState,
+    GenericFilterEmptyState,
     getApplicationManagementBreadcrumb,
+    ModuleNameMap,
     OptionType,
     PageHeader,
     Progressing,
     showError,
     stopPropagation,
+    stringComparatorBySortOrder,
     TabGroup,
     TabProps,
     ToastManager,
@@ -38,11 +42,14 @@ import {
     useAsync,
     useBreadcrumb,
     useMainContext,
+    useQuery,
     ROUTER_URLS,
 } from '@devtron-labs/devtron-fe-common-lib'
 
 import ICSlidersVertical from '@Icons/ic-sliders-vertical.svg?react'
 import AppDetail from '@Components/app/details/appDetails/AppDetails'
+import { getAppFilters } from '@Services/service'
+import { ClusterEnvTeams } from '@Services/service.types'
 
 import EmptyFolder from '../../assets/img/empty-folder.webp'
 import { CONTEXT_NOT_AVAILABLE_ERROR, DeleteComponentsName } from '../../config/constantMessaging'
@@ -50,10 +57,14 @@ import { EditDescRequest } from '../app/types'
 import {
     ErrorBoundary,
     getAndSetAppGroupFilters,
+    getAppGroupAppFiltersFromLocalStorage,
+    setAppGroupAppFiltersInLocalStorage,
     setAppGroupFilterInLocalStorage,
     sortOptionsByLabel,
     useAppContext,
 } from '../common'
+import { getModuleInfo } from '../v2/devtronStackManager/DevtronStackManager.service'
+import { ModuleStatus } from '../v2/devtronStackManager/DevtronStackManager.type'
 import EnvCDDetails from './Details/EnvCDDetails/EnvCDDetails'
 import EnvCIDetails from './Details/EnvCIDetails/EnvCIDetails'
 import EnvConfig from './Details/EnvironmentConfig/EnvConfig'
@@ -63,23 +74,33 @@ import {
     appGroupPermission,
     deleteEnvGroup,
     editDescription,
-    getAppGroupList,
     getEnvAppList,
     getEnvGroupList,
+    getFilteredAppGroupList,
 } from './AppGroup.service'
 import {
     AppGroupAdminType,
     AppGroupAppFilterContextType,
     AppGroupListType,
-    ApplistEnvType,
     CheckPermissionType,
     CreateGroupAppListType,
     EnvHeaderType,
     FilterParentType,
     GroupOptionType,
 } from './AppGroup.types'
-import AppGroupAppFilter from './AppGroupAppFilter'
-import { AppFilterTabs, EMPTY_LIST_MESSAGING, ENV_APP_GROUP_GA_EVENTS, NO_ACCESS_TOAST_MESSAGE } from './Constants'
+import {
+    AppGroupAppFilters,
+    AppGroupFilterChips,
+    AppGroupFilters,
+    ChooseAppsBy,
+    CreateAppGroupFilterModeConfig,
+    EMPTY_APP_GROUP_APP_FILTERS,
+    getAppFiltersFromCriteria,
+    getFilterCriteriaDTO,
+    getHasAppGroupAppFilters,
+    ProjectOptionsConfig,
+} from './AppGroupFilters'
+import { EMPTY_LIST_MESSAGING, ENV_APP_GROUP_GA_EVENTS, NO_ACCESS_TOAST_MESSAGE } from './Constants'
 import CreateAppGroup from './CreateAppGroup'
 import { EnvSelector } from './EnvSelector'
 
@@ -118,8 +139,93 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
         appGroupListData?.description ? appGroupListData?.description : '',
     )
     const [initLoading, setInitLoading] = useState<boolean>(false)
+    // App Status, Project and Tags; kept per environment
+    const [appFilters, setAppFilters] = useState<AppGroupAppFilters>(
+        () => getAppGroupAppFiltersFromLocalStorage(envId) ?? EMPTY_APP_GROUP_APP_FILTERS,
+    )
+    // Apps opened through a link to App Details that the current choice hides; shown for this visit only
+    const [visitAppList, setVisitAppList] = useState<MultiValue<OptionType>>([])
+    const [createGroupFilterMode, setCreateGroupFilterMode] =
+        useState<Pick<CreateAppGroupFilterModeConfig, 'defaultChooseAppsBy' | 'initialAppFilters'>>(null)
 
     const filterParentType = FilterParentType.env
+    const selectedGroup = selectedGroupFilter[0] ?? null
+    const hasAppFilters = getHasAppGroupAppFilters(appFilters)
+    const filterCriteria = useMemo(() => getFilterCriteriaDTO(appFilters), [appFilters])
+
+    const {
+        data: matchingAppIds,
+        isFetching: isMatchingAppsLoading,
+        error: matchingAppsError,
+        refetch: refetchMatchingApps,
+    } = useQuery<AppGroupListType, number[]>({
+        queryKey: ['app-group-matching-apps', envId, filterCriteria],
+        queryFn: ({ signal }) => getFilteredAppGroupList(+envId, filterCriteria, signal),
+        select: ({ result }) => (result?.apps ?? []).map(({ appId }) => appId),
+        enabled: hasAppFilters && !showEmpty,
+    })
+
+    const {
+        data: teams,
+        isFetching: isProjectListLoading,
+        error: projectListError,
+        refetch: refetchProjectList,
+    } = useQuery<ClusterEnvTeams, ClusterEnvTeams['teams']>({
+        queryKey: ['app-group-project-list'],
+        queryFn: getAppFilters,
+        select: ({ result }) => result?.teams ?? [],
+    })
+
+    const { data: isArgoInstalled = false } = useQuery<
+        Awaited<ReturnType<typeof getModuleInfo>>,
+        boolean,
+        string[],
+        false
+    >({
+        queryKey: ['module-info', ModuleNameMap.ARGO_CD],
+        queryFn: () => getModuleInfo(ModuleNameMap.ARGO_CD),
+        select: (response) => response?.result?.status === ModuleStatus.INSTALLED,
+    })
+
+    const projectConfig = useMemo<ProjectOptionsConfig>(
+        () => ({
+            projectOptions: (teams ?? [])
+                .map(({ id, name }) => ({ label: name, value: String(id) }))
+                .sort((a, b) => stringComparatorBySortOrder(a.label, b.label)),
+            projectNameMap: Object.fromEntries((teams ?? []).map(({ id, name }) => [String(id), name])),
+            isLoading: isProjectListLoading,
+            error: projectListError,
+            reload: refetchProjectList,
+        }),
+        [teams, isProjectListLoading, projectListError],
+    )
+
+    const envAppIdSet = useMemo(() => new Set(appListOptions.map(({ value }) => +value)), [appListOptions])
+    // null when App Status, Project and Tags are not applied
+    const matchingAppIdSet = useMemo(
+        () => (hasAppFilters && matchingAppIds ? new Set(matchingAppIds) : null),
+        [hasAppFilters, matchingAppIds],
+    )
+
+    // Apps shown on every tab: the saved filter or picked apps, narrowed by App Status, Project and Tags.
+    // null means every app in the environment.
+    const filteredAppIds = useMemo<number[] | null>(() => {
+        const chosenAppIds = selectedAppList.length || selectedGroup ? selectedAppList.map(({ value }) => +value) : null
+        if (!chosenAppIds && !matchingAppIdSet) {
+            return null
+        }
+        return (chosenAppIds ?? [...envAppIdSet]).filter((appId) => !matchingAppIdSet || matchingAppIdSet.has(appId))
+    }, [selectedAppList, selectedGroup, matchingAppIdSet, envAppIdSet])
+
+    const shownAppIds = useMemo<number[] | null>(() => {
+        if (!filteredAppIds) {
+            return null
+        }
+        const visitAppIds = visitAppList.map(({ value }) => +value).filter((appId) => !filteredAppIds.includes(appId))
+        return [...filteredAppIds, ...visitAppIds]
+    }, [filteredAppIds, visitAppList])
+
+    const isAnyFilterApplied = !!(selectedGroup || selectedAppList.length || hasAppFilters)
 
     useEffect(() => {
         if (envList?.result) {
@@ -171,11 +277,12 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
         if (result) {
             let _selectedGroup
             for (const group of result) {
-                const processedGroupData = {
+                const processedGroupData: GroupOptionType = {
                     value: group.id ? group.id.toString() : group.name,
                     label: group.name,
-                    appIds: group.appIds,
+                    appIds: group.appIds ?? [],
                     description: group.description,
+                    filterCriteria: group.filterCriteria,
                 }
                 _groupFilterOption.push(processedGroupData)
                 if (groupId && groupId === group.id) {
@@ -234,7 +341,8 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
     const getAppListData = async (): Promise<OptionType[]> => {
         setSelectedAppList([])
         setAppListLoading(true)
-        const { result } = await getAppGroupList(+envId)
+        // POST with no filters, as it fills teamId (needed for the Project column) and GET does not
+        const { result } = await getFilteredAppGroupList(+envId, {})
         setAppGroupListData(result)
         setDescription(result.description)
         const _appListOptions = result.apps?.length
@@ -328,15 +436,22 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
                 selectedAppsMap[appId] = true
             }
         } else {
-            for (const selectedApp of selectedAppList) {
-                selectedAppsMap[selectedApp.value] = true
-            }
+            // Save current as filter: Pick applications keeps the apps shown now
+            filteredAppIds?.forEach((appId) => {
+                selectedAppsMap[appId] = true
+            })
         }
         for (const app of appListOptions) {
             _allAppList.push({ id: app.value, appName: app.label, isSelected: selectedAppsMap[app.value] })
         }
         setClickedGroup(_selectedGroup)
         setAllAppsList(_allAppList)
+        setCreateGroupFilterMode({
+            defaultChooseAppsBy: (_selectedGroup ? _selectedGroup.filterCriteria : hasAppFilters)
+                ? ChooseAppsBy.MATCH
+                : ChooseAppsBy.PICK,
+            initialAppFilters: _selectedGroup ? getAppFiltersFromCriteria(_selectedGroup.filterCriteria) : appFilters,
+        })
         const _allAppLists: number[] = []
         for (const app of _allAppList) {
             _allAppLists.push(+app.id)
@@ -353,10 +468,47 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
         }
     }
 
+    const handleChangeAppFilters = (updatedAppFilters: AppGroupAppFilters) => {
+        setAppFilters(updatedAppFilters)
+        setVisitAppList([])
+        setAppGroupAppFiltersInLocalStorage(envId, updatedAppFilters)
+    }
+
+    const updateSelection = (appList: MultiValue<OptionType>, group: GroupOptionType | null) => {
+        const groupList = group ? [group] : []
+        setSelectedAppList(appList)
+        setSelectedGroupFilter(groupList)
+        setVisitAppList([])
+        setAppGroupFilterInLocalStorage({ filterParentType, resourceId: envId, resourceList: appList, groupList })
+    }
+
+    // A saved filter and picked apps replace each other
+    const handleSelectSavedFilter = (group: GroupOptionType | null) => {
+        const groupAppIds = new Set(group?.appIds ?? [])
+        updateSelection(group ? appListOptions.filter(({ value }) => groupAppIds.has(+value)) : [], group)
+    }
+
+    const handleSelectApps = (appList: OptionType[]) => updateSelection(appList, null)
+
+    const handleRemoveApp = (appId: string) =>
+        updateSelection(
+            selectedAppList.filter(({ value }) => value !== appId),
+            null,
+        )
+
+    const handleClearAllFilters = () => {
+        updateSelection([], null)
+        handleChangeAppFilters(EMPTY_APP_GROUP_APP_FILTERS)
+    }
+
     const closeCreateGroup = (e, groupId?: number) => {
         stopPropagation(e)
         setShowCreateGroup(false)
         if (groupId) {
+            if (!clickedGroup) {
+                // A new saved filter replaces what was applied on the page
+                handleChangeAppFilters(EMPTY_APP_GROUP_APP_FILTERS)
+            }
             getSavedFilterData(groupId)
         }
     }
@@ -390,22 +542,15 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
     )
 
     const filteredAppListData = useMemo(() => {
-        const _appListData = { ...appGroupListData }
-        const _filteredApps: ApplistEnvType[] = []
-        if (selectedAppList?.length > 0) {
-            const _filteredAppMap = new Map<number, string>()
-            selectedAppList.forEach((app) => {
-                _filteredAppMap.set(+app.value, app.label)
-            })
-            appGroupListData?.apps.forEach((app) => {
-                if (_filteredAppMap.get(app.appId)) {
-                    _filteredApps.push(app)
-                }
-            })
-            _appListData.apps = _filteredApps
+        if (!shownAppIds) {
+            return { ...appGroupListData }
         }
-        return _appListData
-    }, [selectedAppList, appGroupListData?.apps, appGroupListData?.description])
+        const shownAppIdSet = new Set(shownAppIds)
+        return {
+            ...appGroupListData,
+            apps: (appGroupListData?.apps ?? []).filter(({ appId }) => shownAppIdSet.has(appId)),
+        }
+    }, [shownAppIds, appGroupListData?.apps, appGroupListData?.description])
 
     const renderRoute = () => {
         if (initLoading || loading || appListLoading) {
@@ -414,7 +559,26 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
         if (showEmpty) {
             return <div className="flex flex-grow-1 w-100">{renderEmpty()}</div>
         }
-        const _filteredAppsIds = selectedAppList.length > 0 ? selectedAppList.map((app) => +app.value).join(',') : null
+        if (hasAppFilters && matchingAppsError) {
+            return <ErrorScreenManager code={matchingAppsError.code} reload={refetchMatchingApps} />
+        }
+        if (hasAppFilters && isMatchingAppsLoading && !matchingAppIds) {
+            return <Progressing pageLoader />
+        }
+        // Zero matches: no tab loads, and the page never falls back to every app
+        if (shownAppIds?.length === 0) {
+            return (
+                <div className="flex flex-grow-1 w-100">
+                    <GenericFilterEmptyState
+                        handleClearFilters={handleClearAllFilters}
+                        {...(selectedGroup && !selectedAppList.length
+                            ? { subTitle: `None of the apps in ${selectedGroup.label} are in this environment` }
+                            : {})}
+                    />
+                </div>
+            )
+        }
+        const _filteredAppsIds = shownAppIds ? shownAppIds.join(',') : null
         return (
             <ErrorBoundary>
                 <Suspense fallback={<Progressing pageLoader />}>
@@ -429,13 +593,21 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
                                     getAppListData={getAppListData}
                                     handleSaveDescription={handleSaveDescription}
                                     description={description}
+                                    projectNameMap={projectConfig.projectNameMap}
                                 />
                             }
                         />
                         <Route
                             path={`${BASE_ROUTES.APPLICATION_MANAGEMENT.APPLICATION_GROUP.DETAIL.APP_DETAILS}/:appId?/*`}
-                            element={<AppDetail detailsType="app-group" filteredResourceIds={_filteredAppsIds} resourceList={appListOptions}
-                                setSelectedResourceList={setSelectedAppList}  />}
+                            element={
+                                <AppDetail
+                                    detailsType="app-group"
+                                    filteredResourceIds={_filteredAppsIds}
+                                    resourceList={appListOptions}
+                                    // A linked app hidden by the current choice is shown for this visit, without changing it
+                                    setSelectedResourceList={setVisitAppList}
+                                />
+                            }
                         />
                         <Route
                             path={`${BASE_ROUTES.APPLICATION_MANAGEMENT.APPLICATION_GROUP.DETAIL.TRIGGER}/*`}
@@ -460,6 +632,27 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
         )
     }
 
+    const renderFilters = () => (
+        <AppGroupFilters
+            appListOptions={appListOptions}
+            selectedAppList={selectedAppList}
+            groupFilterOptions={groupFilterOptions}
+            selectedGroupFilter={selectedGroup}
+            envAppIdSet={envAppIdSet}
+            matchingAppIdSet={matchingAppIdSet}
+            appFilters={appFilters}
+            projectConfig={projectConfig}
+            isArgoInstalled={isArgoInstalled}
+            shownAppCount={filteredAppIds?.length ?? appListOptions.length}
+            canSaveCurrentFilter={!selectedGroup && (!!selectedAppList.length || hasAppFilters)}
+            onSelectSavedFilter={handleSelectSavedFilter}
+            onSelectApps={handleSelectApps}
+            onChangeAppFilters={handleChangeAppFilters}
+            openCreateGroup={openCreateGroup}
+            openDeleteGroup={openDeleteGroup}
+        />
+    )
+
     return (
         <div className="env-details-page h-100 dc__overflow-hidden flexbox-col">
             <EnvHeader
@@ -467,16 +660,24 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
                 setEnvName={setEnvName}
                 setShowEmpty={setShowEmpty}
                 showEmpty={showEmpty}
-                appListOptions={appListOptions}
-                selectedAppList={selectedAppList}
-                setSelectedAppList={setSelectedAppList}
-                groupFilterOptions={groupFilterOptions}
-                selectedGroupFilter={selectedGroupFilter}
-                setSelectedGroupFilter={setSelectedGroupFilter}
-                openCreateGroup={openCreateGroup}
-                openDeleteGroup={openDeleteGroup}
-                isSuperAdmin={isSuperAdmin}
+                renderFilters={renderFilters}
             />
+            {!showEmpty && isAnyFilterApplied && (
+                <div className="px-20 py-8 bg__primary dc__border-bottom">
+                    <AppGroupFilterChips
+                        appFilters={appFilters}
+                        projectNameMap={projectConfig.projectNameMap}
+                        onChangeAppFilters={handleChangeAppFilters}
+                        onClearAll={handleClearAllFilters}
+                        selection={{
+                            selectedGroupFilter: selectedGroup,
+                            selectedAppList,
+                            onRemoveSavedFilter: () => handleSelectSavedFilter(null),
+                            onRemoveApp: handleRemoveApp,
+                        }}
+                    />
+                </div>
+            )}
             {renderRoute()}
             {showCreateGroup && (
                 <CreateAppGroup
@@ -485,6 +686,7 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
                     selectedAppGroup={clickedGroup}
                     closePopup={closeCreateGroup}
                     filterParentType={filterParentType}
+                    filterModeConfig={{ ...createGroupFilterMode, projectConfig, isArgoInstalled }}
                 />
             )}
             {showDeleteGroup && isPopupBox && (
@@ -507,59 +709,12 @@ const AppGroupDetailsRoute = ({ isSuperAdmin }: AppGroupAdminType) => {
 
 export default AppGroupDetailsRoute
 
-const EnvHeader = ({
-    envName,
-    setEnvName,
-    setShowEmpty,
-    showEmpty,
-    appListOptions,
-    selectedAppList,
-    setSelectedAppList,
-    groupFilterOptions,
-    selectedGroupFilter,
-    setSelectedGroupFilter,
-    openCreateGroup,
-    openDeleteGroup,
-    isSuperAdmin,
-}: EnvHeaderType) => {
+const EnvHeader = ({ envName, setEnvName, setShowEmpty, showEmpty, renderFilters }: EnvHeaderType) => {
     const { envId } = useParams<{ envId: string }>()
     const navigate = useNavigate()
     const location = useLocation()
     const currentPathname = useRef('')
     const { setCurrentEnvironmentName } = useAppContext()
-
-    const [isMenuOpen, setMenuOpen] = useState(false)
-    const [selectedFilterTab, setSelectedFilterTab] = useState<AppFilterTabs>(AppFilterTabs.GROUP_FILTER)
-
-    const contextValue = useMemo(
-        () => ({
-            resourceId: envId,
-            appListOptions,
-            isMenuOpen,
-            setMenuOpen,
-            selectedAppList,
-            setSelectedAppList,
-            selectedFilterTab,
-            setSelectedFilterTab,
-            groupFilterOptions,
-            selectedGroupFilter,
-            setSelectedGroupFilter,
-            openCreateGroup,
-            openDeleteGroup,
-            isSuperAdmin,
-            filterParentType: FilterParentType.env,
-        }),
-        [
-            appListOptions,
-            isMenuOpen,
-            selectedAppList,
-            selectedFilterTab,
-            groupFilterOptions,
-            selectedGroupFilter,
-            isSuperAdmin,
-            envId,
-        ],
-    )
 
     useEffect(() => {
         currentPathname.current = location.pathname
@@ -702,9 +857,7 @@ const EnvHeader = ({
         <>
             <BreadCrumb breadcrumbs={breadcrumbs} path={ROUTER_URLS.APP_GROUP_DETAILS.ROOT} />
             <div className="dc__border-right ml-8 mr-8 h-16" />
-            <AppGroupAppFilterContext.Provider value={contextValue}>
-                {!showEmpty && <AppGroupAppFilter />}
-            </AppGroupAppFilterContext.Provider>
+            {!showEmpty && renderFilters()}
         </>
     )
 

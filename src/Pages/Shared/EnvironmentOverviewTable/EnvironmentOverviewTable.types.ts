@@ -24,6 +24,7 @@ export interface EnvironmentOverviewTableRowData {
     id: number
     [EnvironmentOverviewTableHeaderKeys.NAME]: string
     [EnvironmentOverviewTableHeaderKeys.STATUS]: string
+    [EnvironmentOverviewTableHeaderKeys.PROJECT]: string
     [EnvironmentOverviewTableHeaderKeys.DEPLOYMENT_STATUS]: string
     [EnvironmentOverviewTableHeaderKeys.LAST_DEPLOYED_IMAGE]: string
     [EnvironmentOverviewTableHeaderKeys.COMMITS]: string[]

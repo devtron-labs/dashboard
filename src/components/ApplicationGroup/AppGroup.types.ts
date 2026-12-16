@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { ReactNode } from 'react'
 import { MultiValue } from 'react-select'
 
 import {
@@ -43,6 +44,7 @@ import {
 
 import { EditDescRequest, Nodes, NodeType } from '../app/types'
 import { WorkloadCheckType } from '../v2/appDetails/sourceInfo/scaleWorkloads/scaleWorkloadsModal.type'
+import { AppGroupFilterCriteriaDTO, CreateAppGroupFilterModeConfig } from './AppGroupFilters/types'
 import { AppFilterTabs, BulkResponseStatus } from './Constants'
 
 interface BulkTriggerAppDetailType {
@@ -218,7 +220,7 @@ export interface AppListDataType {
     environment: string
     namespace: string
     cluster: string
-    appInfoList: AppInfoListType[]
+    appInfoList: (AppInfoListType & Pick<ApplistEnvType, 'teamId'>)[]
 }
 
 export interface EnvSelectorType {
@@ -279,11 +281,12 @@ export interface GroupFilterType {
     isSuperAdmin: boolean
 }
 
-export interface EnvHeaderType extends GroupFilterType {
+export interface EnvHeaderType {
     envName: string
     setEnvName: (label: string) => void
     setShowEmpty: (empty: boolean) => void
     showEmpty: boolean
+    renderFilters: () => ReactNode
 }
 
 export interface AppGroupAdminType {
@@ -298,6 +301,10 @@ export interface AppGroupDetailDefaultType {
     description?: string
     getAppListData?: () => Promise<OptionType[]>
     handleSaveDescription?: (description: string) => Promise<void>
+    /**
+     * Project (team) id to name, for the Project column
+     */
+    projectNameMap?: Record<string, string>
 }
 
 interface CIPipeline {
@@ -349,11 +356,16 @@ export interface CreateGroupType {
     unAuthorizedApps?: Map<string, boolean>
     closePopup: (e, groupId?: number) => void
     filterParentType: FilterParentType
+    /**
+     * Enables "Choose apps by: Pick applications / Match filters"; only for application groups
+     */
+    filterModeConfig?: CreateAppGroupFilterModeConfig
 }
 
 export interface ApplistEnvType {
     appId: number
     appName: string
+    teamId?: number
     appStatus: string
     lastDeployedTime: string
     lastDeployedBy?: string
@@ -394,6 +406,10 @@ export interface EnvGroupListType {
     name: string
     appIds: number[]
     description: string
+    /**
+     * Set for a filter-based saved filter; its appIds are the apps it matches now
+     */
+    filterCriteria?: AppGroupFilterCriteriaDTO
 }
 
 export interface CheckPermissionType {
@@ -420,6 +436,7 @@ export interface CheckPermissionResponse extends ResponseType {
 export interface GroupOptionType extends OptionType {
     appIds: number[]
     description: string
+    filterCriteria?: AppGroupFilterCriteriaDTO
 }
 
 export interface SearchBarType {

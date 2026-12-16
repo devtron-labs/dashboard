@@ -391,6 +391,7 @@ export const parseAppListData = (
         const appInfo = {
             appId: app.appId,
             application: app.appName,
+            teamId: app.teamId,
             appStatus: app.appStatus,
             deploymentStatus: statusRecord[app.appId]?.status,
             pipelineId: statusRecord[app.appId]?.pipelineId,

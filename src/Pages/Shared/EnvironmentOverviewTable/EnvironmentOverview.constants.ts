@@ -20,6 +20,7 @@ export const EnvironmentOverviewTableHeaderFixedKeys = {
 } as const
 
 export const EnvironmentOverviewTableHeaderVariableKeys = {
+    PROJECT: 'project',
     DEPLOYMENT_STATUS: 'deploymentStatus',
     LAST_DEPLOYED_IMAGE: 'lastDeployedImage',
     COMMITS: 'commits',
@@ -38,6 +39,7 @@ export const EnvironmentOverviewTableSortableKeys = (({ NAME, DEPLOYED_AT }) => 
 
 export const EnvironmentOverviewTableHeaderValues: Record<keyof typeof EnvironmentOverviewTableHeaderKeys, string> = {
     NAME: 'APPLICATION',
+    PROJECT: 'PROJECT',
     DEPLOYMENT_STATUS: 'DEPLOYMENT STATUS',
     LAST_DEPLOYED_IMAGE: 'LAST DEPLOYED IMAGE',
     COMMITS: 'COMMIT',

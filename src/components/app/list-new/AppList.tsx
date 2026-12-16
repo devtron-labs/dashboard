@@ -52,13 +52,7 @@ import {
     AppListUrlFiltersType,
     FluxCDTemplateType,
 } from './AppListType'
-import {
-    APP_LIST_LOCAL_STORAGE_KEY,
-    DEVTRON_APP_LIST_LOCAL_STORAGE_KEY,
-    FLUX_CD_HELM_RELEASE_LABEL,
-    LABEL_OPERATOR_DISPLAY_TEXT,
-    LABEL_OPERATORS_WITHOUT_VALUE,
-} from './Constants'
+import { APP_LIST_LOCAL_STORAGE_KEY, DEVTRON_APP_LIST_LOCAL_STORAGE_KEY, FLUX_CD_HELM_RELEASE_LABEL } from './Constants'
 import GenericAppList from './GenericAppList'
 import HelmAppList from './HelmAppList'
 import {
@@ -68,6 +62,7 @@ import {
     parseSearchParams,
 } from './list.utils'
 import { AppListFilterLabelType } from './types'
+import { getLabelSelectorChipValue } from './utils'
 
 import '../list/list.scss'
 
@@ -330,11 +325,7 @@ const AppList = ({ isDevtronAppList }: { isDevtronAppList?: boolean }) => {
                     <Chip
                         key={selector.id}
                         label="Tags"
-                        value={
-                            LABEL_OPERATORS_WITHOUT_VALUE.includes(selector.operator)
-                                ? `${selector.key} ${LABEL_OPERATOR_DISPLAY_TEXT[selector.operator]}`
-                                : `${selector.key} ${LABEL_OPERATOR_DISPLAY_TEXT[selector.operator]} ${selector.value}`
-                        }
+                        value={getLabelSelectorChipValue(selector)}
                         onRemove={getRemoveLabelSelectorHandler(selector.id)}
                     />
                 ))}

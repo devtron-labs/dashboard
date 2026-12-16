@@ -47,6 +47,7 @@ import {
     GetEnvAppListParamsType,
     WorkflowsResponseType,
 } from './AppGroup.types'
+import { AppGroupFilterCriteriaDTO } from './AppGroupFilters/types'
 import { getModuleConfigured } from '../app/details/appDetails/appDetails.service'
 import { getModuleInfo } from '../v2/devtronStackManager/DevtronStackManager.service'
 import { ModuleStatus } from '../v2/devtronStackManager/DevtronStackManager.type'
@@ -217,6 +218,16 @@ export const getDeploymentStatus = (envId: number, appIds: string): Promise<EnvD
 export const getAppGroupList = (envId: number): Promise<AppGroupList> => {
     return get(`${Routes.APP_LIST_GROUP}/${envId}`)
 }
+
+/**
+ * Apps in the environment that match App Status, Project and Tags.
+ * An empty body returns every app, with teamId and appStatus filled (the GET leaves teamId empty).
+ */
+export const getFilteredAppGroupList = (
+    envId: number,
+    filterCriteria: AppGroupFilterCriteriaDTO,
+    signal?: AbortSignal,
+): Promise<AppGroupList> => post(`${Routes.APP_LIST_GROUP}/${envId}`, filterCriteria, signal ? { signal } : undefined)
 
 export const getEnvGroupList = (envId: number, filterParentType?: string): Promise<EnvGroupListResponse> => {
     let filterParentTypeQuery = ''

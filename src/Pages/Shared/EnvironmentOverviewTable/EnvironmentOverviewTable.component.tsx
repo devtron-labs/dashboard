@@ -171,7 +171,7 @@ export const EnvironmentOverviewTable = ({
         onLastDeployedImageClick,
         popUpMenuItems = [],
     }: EnvironmentOverviewTableProps['rows'][0]) => {
-        const { id, name, status, commits, deployedAt, deployedBy, deploymentStatus, lastDeployedImage } = app
+        const { id, name, status, project, commits, deployedAt, deployedBy, deploymentStatus, lastDeployedImage } = app
 
         return (
             <div className={`environment-overview-table__row ${isChecked ? isCheckedRowClassName : ''}`}>
@@ -198,6 +198,9 @@ export const EnvironmentOverviewTable = ({
                 <div
                     className={`environment-overview-table__variable-cell px-16 py-8 cn-9 fs-13 lh-20 ${isLastDeployedExpandedRowClassName}`}
                 >
+                    <Tooltip content={project}>
+                        <span className="dc__truncate">{project || '-'}</span>
+                    </Tooltip>
                     <DeploymentStatus
                         status={deployedAt ? deploymentStatus : StatusType.NOT_DEPLOYED}
                         isVirtualEnv={isVirtualEnv}
