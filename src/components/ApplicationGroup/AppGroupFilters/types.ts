@@ -106,10 +106,6 @@ export interface SavedFiltersListProps {
     groupFilterOptions: GroupOptionType[]
     selectedGroupFilter: GroupOptionType | null
     envAppIdSet: Set<number>
-    /**
-     * Ids of apps matching App Status, Project and Tags; null when none of them is applied
-     */
-    matchingAppIdSet: Set<number> | null
     projectNameMap: Record<string, string>
     onSelect: (group: GroupOptionType | null) => void
     /**
@@ -149,11 +145,14 @@ export interface AppGroupFiltersProps
         | 'groupFilterOptions'
         | 'selectedGroupFilter'
         | 'envAppIdSet'
-        | 'matchingAppIdSet'
         | 'openCreateGroup'
         | 'openDeleteGroup'
         | 'canSaveCurrentFilter'
     > {
+    /**
+     * Ids of apps matching App Status, Project and Tags; null when none of them is applied
+     */
+    matchingAppIdSet: Set<number> | null
     appListOptions: OptionType[]
     selectedAppList: readonly OptionType[]
     appFilters: AppGroupAppFilters

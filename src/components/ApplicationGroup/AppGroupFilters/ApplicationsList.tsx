@@ -16,7 +16,14 @@
 
 import { MouseEvent, useEffect, useRef, useState } from 'react'
 
-import { Icon, OptionType, SearchBar } from '@devtron-labs/devtron-fe-common-lib'
+import {
+    Button,
+    ButtonVariantType,
+    ComponentSizeType,
+    Icon,
+    OptionType,
+    SearchBar,
+} from '@devtron-labs/devtron-fe-common-lib'
 
 import { ApplicationsListProps } from './types'
 
@@ -121,14 +128,13 @@ export const ApplicationsList = ({
             </div>
             {canSaveSelection && (
                 <div className="flex right dc__border-top px-12 py-8">
-                    <button
-                        type="button"
-                        className="dc__transparent fs-13 fw-6 lh-20 cb-5 p-0"
+                    <Button
+                        dataTestId="save-selection-as-filter"
+                        text="Save selection as filter"
+                        variant={ButtonVariantType.text}
+                        size={ComponentSizeType.small}
                         onClick={handleSaveSelection}
-                        data-testid="save-selection-as-filter"
-                    >
-                        Save selection as filter
-                    </button>
+                    />
                 </div>
             )}
         </div>

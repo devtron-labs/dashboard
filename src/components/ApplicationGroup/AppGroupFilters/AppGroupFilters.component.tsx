@@ -69,7 +69,6 @@ export const AppGroupFilters = ({
             groupFilterOptions={groupFilterOptions}
             selectedGroupFilter={selectedGroupFilter}
             envAppIdSet={envAppIdSet}
-            matchingAppIdSet={matchingAppIdSet}
             projectNameMap={projectConfig.projectNameMap}
             onSelect={onSelectSavedFilter}
             openCreateGroup={openCreateGroup}

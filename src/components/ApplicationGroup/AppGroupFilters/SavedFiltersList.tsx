@@ -29,36 +29,19 @@ import { GroupOptionType } from '../AppGroup.types'
 import { SavedFiltersListProps } from './types'
 import { getFilterCriteriaSummary } from './utils'
 
-const getMatchLine = (
-    group: GroupOptionType,
-    envAppIdSet: Set<number>,
-    matchingAppIdSet: Set<number> | null,
-): { text: string; isWarning: boolean } | null => {
-    const appIdsHere = (group.appIds ?? []).filter((appId) => envAppIdSet.has(appId))
-
-    if (!appIdsHere.length) {
-        return {
-            text: group.filterCriteria ? 'Matches no apps right now' : 'None of its apps are in this environment',
-            isWarning: true,
-        }
-    }
-
-    if (!matchingAppIdSet) {
+// A saved filter is not compared with App Status, Project and Tags, as applying it replaces them.
+// Only one with none of its apps here gets a warning.
+const getNoAppsWarning = (group: GroupOptionType, envAppIdSet: Set<number>): string | null => {
+    if ((group.appIds ?? []).some((appId) => envAppIdSet.has(appId))) {
         return null
     }
-
-    const matchCount = appIdsHere.filter((appId) => matchingAppIdSet.has(appId)).length
-    return {
-        text: matchCount ? `${matchCount} of its ${appIdsHere.length} apps match` : 'No match with these filters',
-        isWarning: false,
-    }
+    return group.filterCriteria ? 'Matches no apps right now' : 'None of its apps are in this environment'
 }
 
 export const SavedFiltersList = ({
     groupFilterOptions,
     selectedGroupFilter,
     envAppIdSet,
-    matchingAppIdSet,
     projectNameMap,
     onSelect,
     openCreateGroup,
@@ -92,7 +75,7 @@ export const SavedFiltersList = ({
         const criteriaSummary = group.filterCriteria
             ? getFilterCriteriaSummary(group.filterCriteria, projectNameMap)
             : ''
-        const matchLine = getMatchLine(group, envAppIdSet, matchingAppIdSet)
+        const noAppsWarning = getNoAppsWarning(group, envAppIdSet)
 
         return (
             <div
@@ -116,11 +99,7 @@ export const SavedFiltersList = ({
                             {criteriaSummary}
                         </span>
                     )}
-                    {matchLine && (
-                        <span className={`fs-12 lh-18 dc__truncate mw-100 ${matchLine.isWarning ? 'cy-7' : 'cn-7'}`}>
-                            {matchLine.text}
-                        </span>
-                    )}
+                    {noAppsWarning && <span className="fs-12 lh-18 dc__truncate mw-100 cy-7">{noAppsWarning}</span>}
                 </button>
                 <div className="flex dc__gap-4 dc__no-shrink">
                     <div className="dc__visible-hover--child flex dc__gap-4">
