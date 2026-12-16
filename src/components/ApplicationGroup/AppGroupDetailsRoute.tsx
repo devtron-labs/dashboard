@@ -424,35 +424,34 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
 
     const openCreateGroup = (e, groupId?: string, _edit?: boolean) => {
         stopPropagation(e)
-        const selectedAppsMap: Record<string, boolean> = {}
-        const _allAppList: { id: string; appName: string; isSelected: boolean }[] = []
-        let _selectedGroup
-        const _allAppIds: number[] = []
-        if (groupId) {
-            _selectedGroup = groupFilterOptions.find((group) => group.value === groupId)
-            const groupAppIds = _selectedGroup?.appIds || []
-            for (const appId of groupAppIds) {
-                _allAppIds.push(appId)
-                selectedAppsMap[appId] = true
-            }
-        } else {
-            // Save current as filter: Pick applications keeps the apps shown now
-            filteredAppIds?.forEach((appId) => {
-                selectedAppsMap[appId] = true
-            })
-        }
-        for (const app of appListOptions) {
-            _allAppList.push({ id: app.value, appName: app.label, isSelected: selectedAppsMap[app.value] })
-        }
-        setClickedGroup(_selectedGroup)
-        setAllAppsList(_allAppList)
-        // A filter-based saved filter can't keep picked apps, so with apps picked, Save starts on Pick applications
+        const _selectedGroup = groupId ? groupFilterOptions.find((group) => group.value === groupId) : undefined
+        // Apps of the saved filter, for the Edit permission check
+        const _allAppIds: number[] = [...(_selectedGroup?.appIds ?? [])]
+        // A saved filter is either picked applications or matched filters, so the drawer opens with one side filled.
+        // With apps picked, Save starts on Pick applications, as a filter-based saved filter can't keep picked apps.
         const isMatchFilters = _selectedGroup
             ? !!_selectedGroup.filterCriteria
             : hasAppFilters && !selectedAppList.length
+        // Pick applications starts with the saved apps (Edit) or the apps shown now (Save)
+        let pickedAppIds: number[] = []
+        if (!isMatchFilters) {
+            pickedAppIds = _selectedGroup ? _allAppIds : filteredAppIds ?? []
+        }
+        const pickedAppIdSet = new Set(pickedAppIds)
+        const _allAppList = appListOptions.map((app) => ({
+            id: app.value,
+            appName: app.label,
+            isSelected: pickedAppIdSet.has(+app.value),
+        }))
+        setClickedGroup(_selectedGroup)
+        setAllAppsList(_allAppList)
+        let initialAppFilters = EMPTY_APP_GROUP_APP_FILTERS
+        if (isMatchFilters) {
+            initialAppFilters = _selectedGroup ? getAppFiltersFromCriteria(_selectedGroup.filterCriteria) : appFilters
+        }
         setCreateGroupFilterMode({
             defaultChooseAppsBy: isMatchFilters ? ChooseAppsBy.MATCH : ChooseAppsBy.PICK,
-            initialAppFilters: _selectedGroup ? getAppFiltersFromCriteria(_selectedGroup.filterCriteria) : appFilters,
+            initialAppFilters,
         })
         const _allAppLists: number[] = []
         for (const app of _allAppList) {

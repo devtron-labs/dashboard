@@ -58,11 +58,6 @@ import {
     getHasAppGroupAppFilters,
 } from './AppGroupFilters'
 
-const CHOOSE_APPS_BY_SEGMENTS = [
-    { label: 'Pick applications', value: ChooseAppsBy.PICK },
-    { label: 'Match filters', value: ChooseAppsBy.MATCH },
-]
-
 export default function CreateAppGroup({
     appList,
     selectedAppGroup,
@@ -384,10 +379,31 @@ export default function CreateAppGroup({
 
     const descriptionErrorMessage = appGroupDescription?.length > 50 ? 'Max 50 char is allowed in description' : null
 
-    // Switching keeps the picked apps. They start from the apps shown on the page,
-    // or from the apps a filter-based saved filter matches now.
+    // A saved filter is either picked applications or matched filters: while one side has a choice, the other is disabled
+    const chooseAppsBySegments = [
+        {
+            label: 'Pick applications',
+            value: ChooseAppsBy.PICK,
+            isDisabled: hasMatchFilters,
+            tooltipProps: hasMatchFilters ? { content: 'Remove the filters to pick applications' } : undefined,
+        },
+        {
+            label: 'Match filters',
+            value: ChooseAppsBy.MATCH,
+            isDisabled: selectedAppsCount > 0,
+            tooltipProps:
+                selectedAppsCount > 0 ? { content: 'Remove the picked applications to match filters' } : undefined,
+        },
+    ]
+
     const handleChooseAppsByChange = ({ value }: { value: ChooseAppsBy }): void => {
         setChooseAppsBy(value)
+    }
+
+    const clearSelectedApps = (): void => {
+        setSelectedAppsMap({})
+        setSelectedAppsCount(0)
+        appFilterAuthorizedList()
     }
 
     const renderMatchingApps = (): JSX.Element => {
@@ -469,7 +485,7 @@ export default function CreateAppGroup({
                     />
                 </div>
             )}
-            <div className="dc__border-bottom mb-8">
+            <div className={`${filterModeConfig ? 'flex dc__content-space ' : ''}dc__border-bottom mb-8`}>
                 <TabGroup
                     tabs={[
                         renderTabItem(
@@ -487,6 +503,16 @@ export default function CreateAppGroup({
                     ]}
                     hideTopPadding
                 />
+                {filterModeConfig && selectedAppsCount > 0 && (
+                    <button
+                        type="button"
+                        className="dc__transparent fs-13 fw-6 lh-20 cb-5 p-0"
+                        onClick={clearSelectedApps}
+                        data-testid="save-filter-clear-selected-apps"
+                    >
+                        Clear all
+                    </button>
+                )}
             </div>
             {selectedTab === CreateGroupTabs.SELECTED_APPS || selectedTab === CreateGroupTabs.SELECTED_ENV
                 ? renderSelectedApps()
@@ -527,7 +553,7 @@ export default function CreateAppGroup({
                         <span className="fs-13 lh-20 cn-7">Choose apps by</span>
                         <SegmentedControl
                             name="save-filter-choose-apps-by"
-                            segments={CHOOSE_APPS_BY_SEGMENTS}
+                            segments={chooseAppsBySegments}
                             value={chooseAppsBy}
                             onChange={handleChooseAppsByChange}
                         />
