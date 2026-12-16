@@ -16,12 +16,9 @@
 
 import { MutableRefObject } from 'react'
 
-import {
-    GroupedFilterSelectPicker,
-    GroupedFilterSelectPickerProps,
-    SelectPickerOptionType,
-} from '@devtron-labs/devtron-fe-common-lib'
+import { GroupedFilterSelectPicker, GroupedFilterSelectPickerProps } from '@devtron-labs/devtron-fe-common-lib'
 
+import { ApplicationsList } from './ApplicationsList'
 import { SavedFiltersList } from './SavedFiltersList'
 import { AppGroupFilterKey, AppGroupFiltersProps } from './types'
 import { getAppFilterPickerConfig, getHasAppGroupAppFilters } from './utils'
@@ -57,10 +54,6 @@ export const AppGroupFilters = ({
         ? appListOptions.filter((app) => matchingAppIdSet.has(+app.value))
         : appListOptions
 
-    const handleApplyApps = (selectedOptions: SelectPickerOptionType[]) => {
-        onSelectApps(selectedOptions.map(({ label, value }) => ({ label: String(label), value: String(value) })))
-    }
-
     const renderSavedFilters = (closePopover: () => void, scrollableRef: MutableRefObject<HTMLDivElement>) => (
         <SavedFiltersList
             groupFilterOptions={groupFilterOptions}
@@ -77,6 +70,20 @@ export const AppGroupFilters = ({
         />
     )
 
+    const renderApplications = (closePopover: () => void, scrollableRef: MutableRefObject<HTMLDivElement>) => (
+        <ApplicationsList
+            appListOptions={matchingAppOptions}
+            selectedAppList={selectedAppList}
+            shownAppCount={shownAppCount}
+            totalAppCount={appListOptions.length}
+            onChange={onSelectApps}
+            canSaveSelection={!selectedGroupFilter && !!selectedAppList.length}
+            onSaveSelection={openCreateGroup}
+            closePopover={closePopover}
+            scrollableRef={scrollableRef}
+        />
+    )
+
     const filterSelectPickerPropsMap: GroupedFilterSelectPickerProps<AppGroupFilterKey>['filterSelectPickerPropsMap'] =
         {
             [AppGroupFilterKey.SAVED_FILTERS]: {
@@ -85,19 +92,9 @@ export const AppGroupFilters = ({
                 popoverConfig: { width: 320, position: 'bottom', alignment: 'start' },
             },
             [AppGroupFilterKey.APPLICATIONS]: {
-                placeholder: 'Applications',
-                inputId: 'app-group-filters-applications',
-                options: [
-                    {
-                        label: `Matching applications (${matchingAppOptions.length} of ${appListOptions.length})`,
-                        options: matchingAppOptions,
-                    },
-                ],
-                appliedFilterOptions: [...selectedAppList],
-                handleApplyFilter: handleApplyApps,
-                isDisabled: false,
-                isLoading: false,
-                multiSelectProps: { isGroupHeadingSelectable: true },
+                variant: 'popover',
+                component: renderApplications,
+                popoverConfig: { width: 320, position: 'bottom', alignment: 'start' },
             },
             ...appFilterPropsMap,
         }

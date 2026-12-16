@@ -106,6 +106,24 @@ export interface SavedFiltersListProps {
     scrollableRef: MutableRefObject<HTMLDivElement>
 }
 
+export interface ApplicationsListProps {
+    /**
+     * Apps that match App Status, Project and Tags
+     */
+    appListOptions: OptionType[]
+    selectedAppList: readonly OptionType[]
+    shownAppCount: number
+    totalAppCount: number
+    onChange: (apps: OptionType[]) => void
+    /**
+     * Shown when apps are picked and no saved filter is applied
+     */
+    canSaveSelection: boolean
+    onSaveSelection: (e: MouseEvent) => void
+    closePopover: () => void
+    scrollableRef: MutableRefObject<HTMLDivElement>
+}
+
 export interface AppGroupFiltersProps
     extends Pick<
         SavedFiltersListProps,
