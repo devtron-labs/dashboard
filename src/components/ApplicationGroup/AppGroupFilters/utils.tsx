@@ -16,7 +16,7 @@
 
 import { MutableRefObject } from 'react'
 
-import { getUniqueId, SelectPickerOptionType } from '@devtron-labs/devtron-fe-common-lib'
+import { FilterSelectPickerProps, getUniqueId, SelectPickerOptionType } from '@devtron-labs/devtron-fe-common-lib'
 
 import { APP_STATUS_FILTER_OPTIONS } from '@Components/app/list-new/Constants'
 import LabelSelectorForm from '@Components/app/list-new/LabelSelectorForm'
@@ -32,6 +32,8 @@ import {
 } from './types'
 
 export const EMPTY_APP_GROUP_APP_FILTERS: AppGroupAppFilters = { appStatus: [], project: [], labelSelectors: [] }
+
+const SAVE_SELECTION_AS_FILTER_LABEL = 'Save selection as filter'
 
 export const getHasAppGroupAppFilters = ({ appStatus, project, labelSelectors }: AppGroupAppFilters): boolean =>
     !!(appStatus.length || project.length || labelSelectors.length)
@@ -92,12 +94,32 @@ export const getAppFilterPickerConfig = ({
     onChange,
     projectConfig,
     isArgoInstalled,
+    saveSelection,
 }: GetAppFilterPickerConfigParams): AppGroupFilterPickerConfig => {
+    const getAppFiltersWithOptions = (key: 'appStatus' | 'project', selectedOptions: SelectPickerOptionType[]) => ({
+        ...appFilters,
+        [key]: selectedOptions.map((option) => String(option.value)),
+    })
+
     const handleApplyFilter =
         (key: 'appStatus' | 'project') =>
         (selectedOptions: SelectPickerOptionType[]): void => {
-            onChange({ ...appFilters, [key]: selectedOptions.map((option) => String(option.value)) })
+            onChange(getAppFiltersWithOptions(key, selectedOptions))
         }
+
+    const getSaveSelectionAction = (
+        key: 'appStatus' | 'project',
+        dataTestId: string,
+    ): FilterSelectPickerProps['secondaryFooterAction'] =>
+        saveSelection
+            ? {
+                  text: SAVE_SELECTION_AS_FILTER_LABEL,
+                  dataTestId,
+                  isDisabled: saveSelection.isDisabled,
+                  tooltipContent: saveSelection.tooltipContent,
+                  onClick: (selectedOptions) => saveSelection.onSave(getAppFiltersWithOptions(key, selectedOptions)),
+              }
+            : undefined
 
     const handleApplyLabelSelectors = (labelSelectors: AppListFilterLabelType[]): void => {
         onChange({ ...appFilters, labelSelectors })
@@ -109,6 +131,17 @@ export const getAppFilterPickerConfig = ({
                 closePopover={closePopover}
                 initialLabels={appFilters.labelSelectors}
                 onApply={handleApplyLabelSelectors}
+                secondaryFooterAction={
+                    saveSelection
+                        ? {
+                              text: SAVE_SELECTION_AS_FILTER_LABEL,
+                              dataTestId: `${idPrefix}-tags-save-selection`,
+                              isDisabled: saveSelection.isDisabled,
+                              tooltipContent: saveSelection.tooltipContent,
+                              onClick: (labelSelectors) => saveSelection.onSave({ ...appFilters, labelSelectors }),
+                          }
+                        : undefined
+                }
             />
         </div>
     )
@@ -130,6 +163,7 @@ export const getAppFilterPickerConfig = ({
                 options: APP_STATUS_FILTER_OPTIONS,
                 appliedFilterOptions: getAppliedOptions(appFilters.appStatus, getAppStatusLabel),
                 handleApplyFilter: handleApplyFilter('appStatus'),
+                secondaryFooterAction: getSaveSelectionAction('appStatus', `${idPrefix}-app-status-save-selection`),
                 isDisabled: false,
                 isLoading: false,
             },
@@ -142,6 +176,7 @@ export const getAppFilterPickerConfig = ({
                     (teamId) => projectConfig.projectNameMap[teamId] ?? teamId,
                 ),
                 handleApplyFilter: handleApplyFilter('project'),
+                secondaryFooterAction: getSaveSelectionAction('project', `${idPrefix}-project-save-selection`),
                 isDisabled: projectConfig.isLoading,
                 isLoading: projectConfig.isLoading,
                 optionListError: projectConfig.error,

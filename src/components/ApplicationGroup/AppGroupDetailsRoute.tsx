@@ -74,6 +74,7 @@ import {
     appGroupPermission,
     deleteEnvGroup,
     editDescription,
+    getAppGroupList,
     getEnvAppList,
     getEnvGroupList,
     getFilteredAppGroupList,
@@ -341,9 +342,16 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
     const getAppListData = async (): Promise<OptionType[]> => {
         setSelectedAppList([])
         setAppListLoading(true)
-        // POST with no filters, as it fills teamId (needed for the Project column) and GET does not
-        const { result } = await getFilteredAppGroupList(+envId, {})
-        setAppGroupListData(result)
+        // The list comes from the GET, as before: with FETCH_HELM_PIPELINE_APP_STATUS on, only the GET has the
+        // live status of apps deployed by Helm. The POST only adds each app's project, which the GET leaves empty.
+        const [{ result }, projectResponse] = await Promise.all([
+            getAppGroupList(+envId),
+            getFilteredAppGroupList(+envId, {}).catch(() => null),
+        ])
+        const teamIdByAppId = new Map<number, number>()
+        projectResponse?.result?.apps?.forEach(({ appId, teamId }) => teamIdByAppId.set(appId, teamId))
+        const apps = result.apps?.map((app) => ({ ...app, teamId: teamIdByAppId.get(app.appId) ?? app.teamId }))
+        setAppGroupListData({ ...result, apps: apps ?? result.apps })
         setDescription(result.description)
         const _appListOptions = result.apps?.length
             ? result.apps
@@ -422,16 +430,20 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
         }
     }
 
-    const openCreateGroup = (e, groupId?: string, _edit?: boolean) => {
+    const openCreateGroup = (e, groupId?: string, _edit?: boolean, appFiltersToSave?: AppGroupAppFilters) => {
         stopPropagation(e)
         const _selectedGroup = groupId ? groupFilterOptions.find((group) => group.value === groupId) : undefined
         // Apps of the saved filter, for the Edit permission check
         const _allAppIds: number[] = [...(_selectedGroup?.appIds ?? [])]
         // A saved filter is either picked applications or matched filters, so the drawer opens with one side filled.
         // With apps picked, Save starts on Pick applications, as a filter-based saved filter can't keep picked apps.
-        const isMatchFilters = _selectedGroup
-            ? !!_selectedGroup.filterCriteria
-            : hasAppFilters && !selectedAppList.length
+        // Save selection in App Status, Project or Tags starts on Match filters, with the filters it applies.
+        let isMatchFilters = hasAppFilters && !selectedAppList.length
+        if (_selectedGroup) {
+            isMatchFilters = !!_selectedGroup.filterCriteria
+        } else if (appFiltersToSave) {
+            isMatchFilters = true
+        }
         // Pick applications starts with the saved apps (Edit) or the apps shown now (Save)
         let pickedAppIds: number[] = []
         if (!isMatchFilters) {
@@ -447,7 +459,9 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
         setAllAppsList(_allAppList)
         let initialAppFilters = EMPTY_APP_GROUP_APP_FILTERS
         if (isMatchFilters) {
-            initialAppFilters = _selectedGroup ? getAppFiltersFromCriteria(_selectedGroup.filterCriteria) : appFilters
+            initialAppFilters = _selectedGroup
+                ? getAppFiltersFromCriteria(_selectedGroup.filterCriteria)
+                : appFiltersToSave ?? appFilters
         }
         setCreateGroupFilterMode({
             defaultChooseAppsBy: isMatchFilters ? ChooseAppsBy.MATCH : ChooseAppsBy.PICK,
@@ -469,12 +483,6 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
         }
     }
 
-    const handleChangeAppFilters = (updatedAppFilters: AppGroupAppFilters) => {
-        setAppFilters(updatedAppFilters)
-        setVisitAppList([])
-        setAppGroupAppFiltersInLocalStorage(envId, updatedAppFilters)
-    }
-
     const updateSelection = (appList: MultiValue<OptionType>, group: GroupOptionType | null) => {
         const groupList = group ? [group] : []
         setSelectedAppList(appList)
@@ -483,10 +491,27 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
         setAppGroupFilterInLocalStorage({ filterParentType, resourceId: envId, resourceList: appList, groupList })
     }
 
-    // A saved filter and picked apps replace each other
+    const saveAppFilters = (updatedAppFilters: AppGroupAppFilters) => {
+        setAppFilters(updatedAppFilters)
+        setVisitAppList([])
+        setAppGroupAppFiltersInLocalStorage(envId, updatedAppFilters)
+    }
+
+    // What the user chose last applies: a saved filter replaces picked apps and App Status, Project and Tags,
+    // and picking apps or changing those filters replaces an applied saved filter
+    const handleChangeAppFilters = (updatedAppFilters: AppGroupAppFilters) => {
+        if (selectedGroup) {
+            updateSelection([], null)
+        }
+        saveAppFilters(updatedAppFilters)
+    }
+
     const handleSelectSavedFilter = (group: GroupOptionType | null) => {
         const groupAppIds = new Set(group?.appIds ?? [])
         updateSelection(group ? appListOptions.filter(({ value }) => groupAppIds.has(+value)) : [], group)
+        if (group && hasAppFilters) {
+            saveAppFilters(EMPTY_APP_GROUP_APP_FILTERS)
+        }
     }
 
     const handleSelectApps = (appList: OptionType[]) => updateSelection(appList, null)
@@ -499,16 +524,16 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
 
     const handleClearAllFilters = () => {
         updateSelection([], null)
-        handleChangeAppFilters(EMPTY_APP_GROUP_APP_FILTERS)
+        saveAppFilters(EMPTY_APP_GROUP_APP_FILTERS)
     }
 
     const closeCreateGroup = (e, groupId?: number) => {
         stopPropagation(e)
         setShowCreateGroup(false)
         if (groupId) {
-            if (!clickedGroup) {
-                // A new saved filter replaces what was applied on the page
-                handleChangeAppFilters(EMPTY_APP_GROUP_APP_FILTERS)
+            // The saved filter just saved or updated is applied, and replaces what was applied on the page
+            if (hasAppFilters) {
+                saveAppFilters(EMPTY_APP_GROUP_APP_FILTERS)
             }
             getSavedFilterData(groupId)
         }

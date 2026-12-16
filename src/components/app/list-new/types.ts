@@ -35,4 +35,15 @@ export interface LabelSelectorFormProps {
     closePopover: () => void
     initialLabels: AppListFilterLabelType[]
     onApply: (selectors: AppListFilterLabelType[]) => void
+    /**
+     * An action beside Apply, e.g. "Save selection as filter". Shown once a tag has a key.
+     * On click, it applies the tags like Apply, closes the form and calls onClick with them.
+     */
+    secondaryFooterAction?: {
+        text: string
+        dataTestId: string
+        onClick: (selectors: AppListFilterLabelType[]) => void
+        isDisabled?: boolean
+        tooltipContent?: string
+    }
 }

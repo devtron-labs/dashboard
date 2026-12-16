@@ -1161,10 +1161,11 @@ export const getAndSetAppGroupFilters = ({
             return
         }
 
-        // Use the latest group, as its apps can change (edited by someone else, or a filter-based group)
-        const latestGroup = filteredLocalStorageGroupList.length
-            ? groupFilterOptions.find(({ value }) => value === filteredLocalStorageGroupList[0].value)
-            : null
+        // Application Groups use the latest saved filter, as its apps can change (a filter-based one, or edited since)
+        const latestGroup =
+            filterParentType === FilterParentType.env && filteredLocalStorageGroupList.length
+                ? groupFilterOptions.find(({ value }) => value === filteredLocalStorageGroupList[0].value)
+                : null
         if (latestGroup) {
             const groupAppIds = new Set(latestGroup.appIds ?? [])
             setSelectedAppList(appListOptions.filter(({ value }) => groupAppIds.has(+value)))
@@ -1173,7 +1174,7 @@ export const getAndSetAppGroupFilters = ({
         }
 
         setSelectedAppList(filteredLocalStorageResourceList)
-        setSelectedGroupFilter([])
+        setSelectedGroupFilter(filteredLocalStorageGroupList)
     } catch {
         localStorage.setItem(localStorageKey, '')
     }

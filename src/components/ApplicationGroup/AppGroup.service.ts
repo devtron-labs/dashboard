@@ -221,7 +221,9 @@ export const getAppGroupList = (envId: number): Promise<AppGroupList> => {
 
 /**
  * Apps in the environment that match App Status, Project and Tags.
- * An empty body returns every app, with teamId and appStatus filled (the GET leaves teamId empty).
+ * An empty body returns every app with its teamId, which the GET leaves empty. appStatus is only the stored
+ * status, so apps deployed by Helm have none here; the GET has their live status when
+ * FETCH_HELM_PIPELINE_APP_STATUS is on.
  */
 export const getFilteredAppGroupList = (
     envId: number,

@@ -109,9 +109,9 @@ const AppGroupAppFilter = () => {
             })
         } else {
             const _selectedGroup = selectedValue.pop()
+            setSelectedGroupFilter([_selectedGroup])
             if (_selectedGroup) {
                 const updatedAppList = appListOptions.filter((app) => _selectedGroup.appIds.indexOf(+app.value) >= 0)
-                setSelectedGroupFilter([_selectedGroup])
                 setSelectedAppList(updatedAppList)
                 setAppGroupFilterInLocalStorage({
                     filterParentType,
@@ -119,11 +119,6 @@ const AppGroupAppFilter = () => {
                     resourceList: updatedAppList,
                     groupList: [_selectedGroup],
                 })
-            } else {
-                // Deselecting the saved filter clears the choice, and that is remembered too
-                setSelectedGroupFilter([])
-                setSelectedAppList([])
-                setAppGroupFilterInLocalStorage({ filterParentType, resourceId, resourceList: [], groupList: [] })
             }
         }
         handleFilterGAEvent(selectedFilterTab === AppFilterTabs.APP_FILTER ? 'ITEM' : 'SAVED_ITEM')

@@ -71,12 +71,28 @@ export interface ProjectOptionsConfig {
     reload: () => void
 }
 
+/**
+ * "Save selection as filter" in App Status, Project and Tags
+ */
+export interface AppGroupSaveSelectionConfig {
+    /**
+     * Gets the filters as they are once the selection is applied
+     */
+    onSave: (appFilters: AppGroupAppFilters) => void
+    isDisabled: boolean
+    tooltipContent?: string
+}
+
 export interface GetAppFilterPickerConfigParams {
     idPrefix: string
     appFilters: AppGroupAppFilters
     onChange: (appFilters: AppGroupAppFilters) => void
     projectConfig: ProjectOptionsConfig
     isArgoInstalled: boolean
+    /**
+     * Only on the page, not in the Save/Edit drawer
+     */
+    saveSelection?: AppGroupSaveSelectionConfig
 }
 
 export type AppFilterPickerKey = AppGroupFilterKey.APP_STATUS | AppGroupFilterKey.PROJECT | AppGroupFilterKey.TAGS
@@ -96,7 +112,10 @@ export interface SavedFiltersListProps {
     matchingAppIdSet: Set<number> | null
     projectNameMap: Record<string, string>
     onSelect: (group: GroupOptionType | null) => void
-    openCreateGroup: (e: MouseEvent, groupId?: string, isEdit?: boolean) => void
+    /**
+     * appFiltersToSave: from App Status, Project or Tags, the filters as they are once the selection is applied
+     */
+    openCreateGroup: (e: MouseEvent, groupId?: string, isEdit?: boolean, appFiltersToSave?: AppGroupAppFilters) => void
     openDeleteGroup: (e: MouseEvent, groupId: string) => void
     canSaveCurrentFilter: boolean
     closePopover: () => void

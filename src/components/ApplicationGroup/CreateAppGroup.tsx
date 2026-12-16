@@ -24,7 +24,6 @@ import {
     ErrorScreenManager,
     GenericEmptyState,
     GroupedFilterSelectPicker,
-    InfoBlock,
     NO_MATCHING_RESULT,
     Progressing,
     SearchBar,
@@ -57,6 +56,8 @@ import {
     getFilterCriteriaDTO,
     getHasAppGroupAppFilters,
 } from './AppGroupFilters'
+
+import './CreateAppGroup.scss'
 
 export default function CreateAppGroup({
     appList,
@@ -105,15 +106,6 @@ export default function CreateAppGroup({
         enabled: isMatchFilters && hasMatchFilters,
     })
 
-    // Saved apps that are no longer in this environment; Update drops them
-    const missingAppIds = useMemo(() => {
-        if (!isEdit || selectedAppGroup.filterCriteria || !selectedAppGroup.appIds?.length) {
-            return []
-        }
-        const appIdsHere = new Set(appList.map(({ id }) => +id))
-        return selectedAppGroup.appIds.filter((id) => !appIdsHere.has(id))
-    }, [selectedAppGroup, appList])
-
     const validateName = (name: string) => {
         if (!name) {
             return
@@ -145,7 +137,7 @@ export default function CreateAppGroup({
     const renderHeaderSection = (): JSX.Element => {
         return (
             <div className="flex flex-align-center flex-justify dc__border-bottom bg__primary py-12 px-20">
-                <h2 className="fs-16 fw-6 lh-1-43 m-0">{isEdit ? 'Edit filter' : 'Save filter'}</h2>
+                <h2 className="fs-16 fw-6 lh-1-43 m-0">{filterModeConfig && isEdit ? 'Edit filter' : 'Save filter'}</h2>
                 <button
                     type="button"
                     className="dc__transparent flex icon-dim-24"
@@ -379,7 +371,8 @@ export default function CreateAppGroup({
 
     const descriptionErrorMessage = appGroupDescription?.length > 50 ? 'Max 50 char is allowed in description' : null
 
-    // A saved filter is either picked applications or matched filters: while one side has a choice, the other is disabled
+    // A saved filter is either picked applications or matched filters:
+    // while one side has a choice, the other is disabled
     const chooseAppsBySegments = [
         {
             label: 'Pick applications',
@@ -477,14 +470,6 @@ export default function CreateAppGroup({
 
     const renderPickApps = (): JSX.Element => (
         <div className="flexbox-col flex-grow-1">
-            {missingAppIds.length > 0 && (
-                <div className="mb-12">
-                    <InfoBlock
-                        variant="warning"
-                        description={`${missingAppIds.length} saved ${filterParentTypeMsg}${missingAppIds.length > 1 ? 's are' : ' is'} no longer available here (ID ${missingAppIds.join(', ')}). Update removes ${missingAppIds.length > 1 ? 'them' : 'it'} from this filter.`}
-                    />
-                </div>
-            )}
             <div className={`${filterModeConfig ? 'flex dc__content-space ' : ''}dc__border-bottom mb-8`}>
                 <TabGroup
                     tabs={[
@@ -549,7 +534,7 @@ export default function CreateAppGroup({
                     />
                 </div>
                 {filterModeConfig && (
-                    <div className="flexbox-col dc__gap-6 mb-16">
+                    <div className="flexbox-col dc__gap-6 mb-16 create-app-group__choose-apps-by">
                         <span className="fs-13 lh-20 cn-7">Choose apps by</span>
                         <SegmentedControl
                             name="save-filter-choose-apps-by"
@@ -587,8 +572,14 @@ export default function CreateAppGroup({
 
     const handleSave = async (e): Promise<void> => {
         e.preventDefault()
-        // Validate the current values, so a fixed error does not keep blocking Save
-        if (nameErrorMessage() || descriptionErrorMessage) {
+        if (showErrorMsg) {
+            ToastManager.showToast({
+                variant: ToastVariantType.error,
+                description: 'Please fix the errors',
+            })
+            return
+        }
+        if (!appGroupName || appGroupDescription?.length > 50) {
             setShowErrorMsg(true)
             return
         }
@@ -612,17 +603,7 @@ export default function CreateAppGroup({
             })
             closePopup(e, result.id)
         } catch (err) {
-            if (err?.code === 403) {
-                // Same rule as today: every app in a saved filter needs admin/manager permission
-                ToastManager.showToast({
-                    variant: ToastVariantType.notAuthorized,
-                    title: 'Cannot save filter',
-                    description:
-                        'You can save a filter with only those applications for which you have admin/manager permission.',
-                })
-            } else {
-                showError(err)
-            }
+            showError(err)
         } finally {
             setLoading(false)
         }

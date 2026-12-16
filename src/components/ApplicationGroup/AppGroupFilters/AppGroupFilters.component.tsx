@@ -41,12 +41,22 @@ export const AppGroupFilters = ({
     openCreateGroup,
     openDeleteGroup,
 }: AppGroupFiltersProps) => {
+    // Apps the user picked; the apps of an applied saved filter are not picks
+    const pickedAppList = selectedGroupFilter ? [] : selectedAppList
+
     const { menuItems: appFilterMenuItems, filterSelectPickerPropsMap: appFilterPropsMap } = getAppFilterPickerConfig({
         idPrefix: 'app-group-filters',
         appFilters,
         onChange: onChangeAppFilters,
         projectConfig,
         isArgoInstalled,
+        // Applying the selection replaces an applied saved filter, and the drawer opens on Match filters.
+        // A filter-based saved filter can't keep picked apps, so with apps picked it is disabled.
+        saveSelection: {
+            onSave: (appFiltersToSave) => openCreateGroup(null, undefined, false, appFiltersToSave),
+            isDisabled: !!pickedAppList.length,
+            tooltipContent: pickedAppList.length ? 'Remove the picked applications to save filters' : undefined,
+        },
     })
 
     // The picker lists only apps matching App Status, Project and Tags
@@ -73,11 +83,12 @@ export const AppGroupFilters = ({
     const renderApplications = (closePopover: () => void, scrollableRef: MutableRefObject<HTMLDivElement>) => (
         <ApplicationsList
             appListOptions={matchingAppOptions}
-            selectedAppList={selectedAppList}
+            // With a saved filter applied, nothing shows as picked: a click replaces the saved filter with that app
+            selectedAppList={pickedAppList}
             shownAppCount={shownAppCount}
             totalAppCount={appListOptions.length}
             onChange={onSelectApps}
-            canSaveSelection={!selectedGroupFilter && !!selectedAppList.length}
+            canSaveSelection={!!pickedAppList.length}
             onSaveSelection={openCreateGroup}
             closePopover={closePopover}
             scrollableRef={scrollableRef}
