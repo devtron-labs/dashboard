@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import { MutableRefObject } from 'react'
+
 import {
     GroupedFilterSelectPicker,
     GroupedFilterSelectPickerProps,
@@ -59,7 +61,7 @@ export const AppGroupFilters = ({
         onSelectApps(selectedOptions.map(({ label, value }) => ({ label: String(label), value: String(value) })))
     }
 
-    const renderSavedFilters = (closePopover: () => void) => (
+    const renderSavedFilters = (closePopover: () => void, scrollableRef: MutableRefObject<HTMLDivElement>) => (
         <SavedFiltersList
             groupFilterOptions={groupFilterOptions}
             selectedGroupFilter={selectedGroupFilter}
@@ -71,6 +73,7 @@ export const AppGroupFilters = ({
             openDeleteGroup={openDeleteGroup}
             canSaveCurrentFilter={canSaveCurrentFilter}
             closePopover={closePopover}
+            scrollableRef={scrollableRef}
         />
     )
 

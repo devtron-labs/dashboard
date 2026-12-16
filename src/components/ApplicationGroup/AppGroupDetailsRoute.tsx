@@ -268,8 +268,9 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
         }
     }, [envId])
 
+    // Reloads the saved filters. Given the id of a saved filter just saved or updated, it also applies it.
+    // Otherwise what is applied stays, unless the applied saved filter is no longer listed.
     const getSavedFilterData = async (groupId?: number): Promise<GroupOptionType[]> => {
-        setSelectedAppList([])
         setAppListLoading(true)
         const { result } = await getEnvGroupList(+envId)
 
@@ -304,9 +305,8 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
                     resourceList: filteredAppList,
                     groupList: [_selectedGroup],
                 })
-            } else {
-                setSelectedAppList([])
-                setSelectedGroupFilter([])
+            } else if (selectedGroup && !_groupFilterOption.some(({ value }) => value === selectedGroup.value)) {
+                updateSelection([], null)
             }
             _groupFilterOption.sort(sortOptionsByLabel)
             setGroupFilterOptions(_groupFilterOption)
@@ -446,10 +446,12 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
         }
         setClickedGroup(_selectedGroup)
         setAllAppsList(_allAppList)
+        // A filter-based saved filter can't keep picked apps, so with apps picked, Save starts on Pick applications
+        const isMatchFilters = _selectedGroup
+            ? !!_selectedGroup.filterCriteria
+            : hasAppFilters && !selectedAppList.length
         setCreateGroupFilterMode({
-            defaultChooseAppsBy: (_selectedGroup ? _selectedGroup.filterCriteria : hasAppFilters)
-                ? ChooseAppsBy.MATCH
-                : ChooseAppsBy.PICK,
+            defaultChooseAppsBy: isMatchFilters ? ChooseAppsBy.MATCH : ChooseAppsBy.PICK,
             initialAppFilters: _selectedGroup ? getAppFiltersFromCriteria(_selectedGroup.filterCriteria) : appFilters,
         })
         const _allAppLists: number[] = []
@@ -522,11 +524,8 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
 
     const onDelete = async () => {
         await deleteEnvGroup(envId, clickedGroup.value)
-        getSavedFilterData(
-            selectedGroupFilter[0] && clickedGroup.value !== selectedGroupFilter[0].value
-                ? +selectedGroupFilter[0].value
-                : null,
-        )
+        // Picked apps and another applied saved filter stay; the deleted one is cleared if it was applied
+        await getSavedFilterData()
     }
 
     const closeDeleteGroup = () => {

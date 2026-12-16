@@ -65,6 +65,7 @@ export const SavedFiltersList = ({
     openDeleteGroup,
     canSaveCurrentFilter,
     closePopover,
+    scrollableRef,
 }: SavedFiltersListProps) => {
     const handleSelect = (group: GroupOptionType) => () => {
         closePopover()
@@ -116,7 +117,9 @@ export const SavedFiltersList = ({
                         </span>
                     )}
                     {matchLine && (
-                        <span className={`fs-12 lh-18 ${matchLine.isWarning ? 'cy-7' : 'cn-7'}`}>{matchLine.text}</span>
+                        <span className={`fs-12 lh-18 dc__truncate mw-100 ${matchLine.isWarning ? 'cy-7' : 'cn-7'}`}>
+                            {matchLine.text}
+                        </span>
                     )}
                 </button>
                 <div className="flex dc__gap-4 dc__no-shrink">
@@ -149,7 +152,8 @@ export const SavedFiltersList = ({
     return (
         <div className="flexbox-col">
             <span className="fs-12 fw-6 lh-20 cn-7 px-16 pt-8 pb-4">Saved filters</span>
-            <div className="flexbox-col dc__overflow-auto mxh-350 px-8 pb-8">
+            {/* The popover positions itself only once this scroll container is attached */}
+            <div ref={scrollableRef} className="flexbox-col dc__overflow-auto mxh-350 px-8 pb-8">
                 {groupFilterOptions.length ? (
                     groupFilterOptions.map(renderRow)
                 ) : (

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { MouseEvent } from 'react'
+import { MouseEvent, MutableRefObject } from 'react'
 
 import {
     ActionMenuItemType,
@@ -100,6 +100,10 @@ export interface SavedFiltersListProps {
     openDeleteGroup: (e: MouseEvent, groupId: string) => void
     canSaveCurrentFilter: boolean
     closePopover: () => void
+    /**
+     * Scroll container of the list, from the popover; the popover is positioned only once it is set
+     */
+    scrollableRef: MutableRefObject<HTMLDivElement>
 }
 
 export interface AppGroupFiltersProps
