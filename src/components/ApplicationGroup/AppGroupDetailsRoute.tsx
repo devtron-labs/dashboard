@@ -595,7 +595,11 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
                     <GenericFilterEmptyState
                         handleClearFilters={handleClearAllFilters}
                         {...(selectedGroup && !selectedAppList.length
-                            ? { subTitle: `None of the apps in ${selectedGroup.label} are in this environment` }
+                            ? {
+                                  subTitle: selectedGroup.filterCriteria
+                                      ? `${selectedGroup.label} matches no apps right now`
+                                      : `None of the apps in ${selectedGroup.label} are in this environment`,
+                              }
                             : {})}
                     />
                 </div>
