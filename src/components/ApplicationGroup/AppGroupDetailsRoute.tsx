@@ -342,16 +342,8 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
     const getAppListData = async (): Promise<OptionType[]> => {
         setSelectedAppList([])
         setAppListLoading(true)
-        // The list comes from the GET, as before: with FETCH_HELM_PIPELINE_APP_STATUS on, only the GET has the
-        // live status of apps deployed by Helm. The POST only adds each app's project, which the GET leaves empty.
-        const [{ result }, projectResponse] = await Promise.all([
-            getAppGroupList(+envId),
-            getFilteredAppGroupList(+envId, {}).catch(() => null),
-        ])
-        const teamIdByAppId = new Map<number, number>()
-        projectResponse?.result?.apps?.forEach(({ appId, teamId }) => teamIdByAppId.set(appId, teamId))
-        const apps = result.apps?.map((app) => ({ ...app, teamId: teamIdByAppId.get(app.appId) ?? app.teamId }))
-        setAppGroupListData({ ...result, apps: apps ?? result.apps })
+        const { result } = await getAppGroupList(+envId)
+        setAppGroupListData(result)
         setDescription(result.description)
         const _appListOptions = result.apps?.length
             ? result.apps
