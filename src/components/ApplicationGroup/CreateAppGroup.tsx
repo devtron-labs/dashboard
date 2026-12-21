@@ -561,12 +561,12 @@ export default function CreateAppGroup({
             return { ...basePayload, resourceIds: [], filterCriteria: matchFilterCriteria }
         }
 
-        const appListIds = appList.filter((app) => !unAuthorizedApps.get(app.appName)).map((app) => +app.id)
+        const appListIds = new Set(appList.filter((app) => !unAuthorizedApps.get(app.appName)).map((app) => +app.id))
         return {
             ...basePayload,
             resourceIds: Object.keys(selectedAppsMap)
                 .map(Number)
-                .filter((selectedAppId) => appListIds.includes(selectedAppId)),
+                .filter((selectedAppId) => appListIds.has(selectedAppId)),
         }
     }
 
@@ -624,7 +624,7 @@ export default function CreateAppGroup({
 
     return (
         <Drawer position="right" width="800px" onEscape={closePopup} onClose={closePopup}>
-            <div className="bg__tertiary h-100 flexbox-col" onClick={stopPropagation}>
+            <div className="bg__tertiary h-100 flexbox-col" onClick={stopPropagation} role="presentation">
                 {renderHeaderSection()}
                 {renderBodySection()}
                 {renderFooterSection()}
