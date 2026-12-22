@@ -91,7 +91,6 @@ import {
 } from './AppGroup.types'
 import {
     AppGroupAppFilters,
-    AppGroupFilterChips,
     AppGroupFilters,
     ChooseAppsBy,
     CreateAppGroupFilterModeConfig,
@@ -225,8 +224,6 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
         const visitAppIds = visitAppList.map(({ value }) => +value).filter((appId) => !filteredAppIds.includes(appId))
         return [...filteredAppIds, ...visitAppIds]
     }, [filteredAppIds, visitAppList])
-
-    const isAnyFilterApplied = !!(selectedGroup || selectedAppList.length || hasAppFilters)
 
     useEffect(() => {
         if (envList?.result) {
@@ -508,12 +505,6 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
 
     const handleSelectApps = (appList: OptionType[]) => updateSelection(appList, null)
 
-    const handleRemoveApp = (appId: string) =>
-        updateSelection(
-            selectedAppList.filter(({ value }) => value !== appId),
-            null,
-        )
-
     const handleClearAllFilters = () => {
         updateSelection([], null)
         saveAppFilters(EMPTY_APP_GROUP_APP_FILTERS)
@@ -681,22 +672,6 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
                 showEmpty={showEmpty}
                 renderFilters={renderFilters}
             />
-            {!showEmpty && isAnyFilterApplied && (
-                <div className="px-20 py-8 bg__primary dc__border-bottom">
-                    <AppGroupFilterChips
-                        appFilters={appFilters}
-                        projectNameMap={projectConfig.projectNameMap}
-                        onChangeAppFilters={handleChangeAppFilters}
-                        onClearAll={handleClearAllFilters}
-                        selection={{
-                            selectedGroupFilter: selectedGroup,
-                            selectedAppList,
-                            onRemoveSavedFilter: () => handleSelectSavedFilter(null),
-                            onRemoveApp: handleRemoveApp,
-                        }}
-                    />
-                </div>
-            )}
             {renderRoute()}
             {showCreateGroup && (
                 <CreateAppGroup

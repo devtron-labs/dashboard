@@ -26,7 +26,6 @@ export const AppGroupFilterChips = ({
     projectNameMap,
     onChangeAppFilters,
     onClearAll,
-    selection,
 }: AppGroupFilterChipsProps) => {
     const { appStatus, project, labelSelectors } = appFilters
 
@@ -36,36 +35,7 @@ export const AppGroupFilterChips = ({
     const getRemoveLabelSelectorHandler = (id: string) => () =>
         onChangeAppFilters({ ...appFilters, labelSelectors: labelSelectors.filter((selector) => selector.id !== id) })
 
-    const getSelectionChips = () => {
-        if (!selection) {
-            return []
-        }
-
-        const { selectedGroupFilter, selectedAppList, onRemoveSavedFilter, onRemoveApp } = selection
-
-        if (selectedGroupFilter) {
-            return [
-                <Chip
-                    key="saved-filter"
-                    label="Saved filter"
-                    value={selectedGroupFilter.label}
-                    onRemove={onRemoveSavedFilter}
-                />,
-            ]
-        }
-
-        return selectedAppList.map((app) => (
-            <Chip
-                key={`application-${app.value}`}
-                label="Applications"
-                value={app.label}
-                onRemove={() => onRemoveApp(app.value)}
-            />
-        ))
-    }
-
     const chips = [
-        ...getSelectionChips(),
         ...appStatus.map((status) => (
             <Chip
                 key={`app-status-${status}`}

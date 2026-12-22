@@ -169,15 +169,6 @@ export interface AppGroupFilterChipsProps {
     projectNameMap: Record<string, string>
     onChangeAppFilters: (appFilters: AppGroupAppFilters) => void
     onClearAll: () => void
-    /**
-     * Chips for the saved filter and picked apps; not shown in the Save/Edit drawer
-     */
-    selection?: {
-        selectedGroupFilter: GroupOptionType | null
-        selectedAppList: readonly OptionType[]
-        onRemoveSavedFilter: () => void
-        onRemoveApp: (appId: string) => void
-    }
 }
 
 export interface CreateAppGroupFilterModeConfig {
