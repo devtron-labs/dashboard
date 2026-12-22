@@ -127,7 +127,11 @@ export interface ApplicationsListProps {
      */
     appListOptions: OptionType[]
     selectedAppList: readonly OptionType[]
-    shownAppCount: number
+    /**
+     * Picked apps, or the applied saved filter's apps. As in the earlier selector, the list reads
+     * "Working with" this count (all apps when it is 0) and offers to clear it.
+     */
+    selectedAppCount: number
     totalAppCount: number
     onChange: (apps: OptionType[]) => void
     /**

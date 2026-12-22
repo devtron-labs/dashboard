@@ -33,7 +33,7 @@ import { ApplicationsListProps } from './types'
 export const ApplicationsList = ({
     appListOptions,
     selectedAppList,
-    shownAppCount,
+    selectedAppCount,
     totalAppCount,
     onChange,
     canSaveSelection,
@@ -108,9 +108,9 @@ export const ApplicationsList = ({
             </div>
             <div className="flex dc__content-space bg__tertiary px-12 py-6">
                 <span className="fs-12 fw-6 lh-20 cn-9">
-                    Working with {shownAppCount}/{totalAppCount} applications
+                    Working with {selectedAppCount || totalAppCount}/{totalAppCount} applications
                 </span>
-                {!!selectedAppList.length && (
+                {!!selectedAppCount && (
                     <button
                         type="button"
                         className="dc__transparent flex p-0"
