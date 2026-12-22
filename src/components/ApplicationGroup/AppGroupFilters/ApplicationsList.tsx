@@ -25,6 +25,8 @@ import {
     SearchBar,
 } from '@devtron-labs/devtron-fe-common-lib'
 
+import ClearIcon from '@Icons/ic-error.svg?react'
+
 import { ApplicationsListProps } from './types'
 
 /**
@@ -113,12 +115,12 @@ export const ApplicationsList = ({
                 {!!selectedAppCount && (
                     <button
                         type="button"
-                        className="dc__transparent flex p-0"
+                        className="dc__transparent flex p-0 cursor"
                         onClick={handleClearSelection}
                         aria-label="Clear selected applications"
                         data-testid="app-group-clear-selection"
                     >
-                        <Icon name="ic-close-circle" color="N500" />
+                        <ClearIcon className="icon-dim-16 icon-n4" />
                     </button>
                 )}
             </div>
