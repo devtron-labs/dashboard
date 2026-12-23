@@ -662,6 +662,7 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
             onSelectSavedFilter={handleSelectSavedFilter}
             onSelectApps={handleSelectApps}
             onChangeAppFilters={handleChangeAppFilters}
+            onClearAllFilters={handleClearAllFilters}
             openCreateGroup={openCreateGroup}
             openDeleteGroup={openDeleteGroup}
         />

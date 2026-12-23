@@ -16,7 +16,12 @@
 
 import { MutableRefObject } from 'react'
 
-import { FilterSelectPickerProps, getUniqueId, SelectPickerOptionType } from '@devtron-labs/devtron-fe-common-lib'
+import {
+    ActionMenuItemType,
+    FilterSelectPickerProps,
+    getUniqueId,
+    SelectPickerOptionType,
+} from '@devtron-labs/devtron-fe-common-lib'
 
 import { APP_STATUS_FILTER_OPTIONS } from '@Components/app/list-new/Constants'
 import LabelSelectorForm from '@Components/app/list-new/LabelSelectorForm'
@@ -34,6 +39,12 @@ import {
 export const EMPTY_APP_GROUP_APP_FILTERS: AppGroupAppFilters = { appStatus: [], project: [], labelSelectors: [] }
 
 const SAVE_SELECTION_AS_FILTER_LABEL = 'Save selection as filter'
+
+/**
+ * A small red dot at the end of a filter menu row that is applied, like the one on the filter button
+ */
+export const getAppliedFilterTrailingItem = (isApplied: boolean): ActionMenuItemType['trailingItem'] =>
+    isApplied ? { type: 'icon', config: { name: 'ic-diff-updated', color: 'R500' } } : undefined
 
 export const getHasAppGroupAppFilters = ({ appStatus, project, labelSelectors }: AppGroupAppFilters): boolean =>
     !!(appStatus.length || project.length || labelSelectors.length)
@@ -137,11 +148,26 @@ export const getAppFilterPickerConfig = ({
     )
 
     const menuItems: AppGroupFilterPickerConfig['menuItems'] = [
-        { id: AppGroupFilterKey.PROJECT, label: 'Project', startIcon: { name: 'ic-folder' } },
-        { id: AppGroupFilterKey.TAGS, label: 'Tags', startIcon: { name: 'ic-tag' } },
+        {
+            id: AppGroupFilterKey.PROJECT,
+            label: 'Project',
+            startIcon: { name: 'ic-folder' },
+            trailingItem: getAppliedFilterTrailingItem(!!appFilters.project.length),
+        },
+        {
+            id: AppGroupFilterKey.TAGS,
+            label: 'Tags',
+            startIcon: { name: 'ic-tag' },
+            trailingItem: getAppliedFilterTrailingItem(!!appFilters.labelSelectors.length),
+        },
     ]
     if (isArgoInstalled) {
-        menuItems.unshift({ id: AppGroupFilterKey.APP_STATUS, label: 'App Status', startIcon: { name: 'ic-activity' } })
+        menuItems.unshift({
+            id: AppGroupFilterKey.APP_STATUS,
+            label: 'App Status',
+            startIcon: { name: 'ic-activity' },
+            trailingItem: getAppliedFilterTrailingItem(!!appFilters.appStatus.length),
+        })
     }
 
     return {

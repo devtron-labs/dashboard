@@ -159,6 +159,7 @@ export interface AppGroupFiltersProps
     onSelectSavedFilter: (group: GroupOptionType | null) => void
     onSelectApps: (apps: OptionType[]) => void
     onChangeAppFilters: (appFilters: AppGroupAppFilters) => void
+    onClearAllFilters: () => void
 }
 
 export interface AppGroupFilterChipsProps {

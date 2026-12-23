@@ -16,12 +16,17 @@
 
 import { MutableRefObject } from 'react'
 
-import { GroupedFilterSelectPicker, GroupedFilterSelectPickerProps } from '@devtron-labs/devtron-fe-common-lib'
+import {
+    ButtonVariantType,
+    GroupedFilterSelectPicker,
+    GroupedFilterSelectPickerProps,
+    Icon,
+} from '@devtron-labs/devtron-fe-common-lib'
 
 import { ApplicationsList } from './ApplicationsList'
 import { SavedFiltersList } from './SavedFiltersList'
 import { AppGroupFilterKey, AppGroupFiltersProps } from './types'
-import { getAppFilterPickerConfig, getHasAppGroupAppFilters } from './utils'
+import { getAppFilterPickerConfig, getAppliedFilterTrailingItem, getHasAppGroupAppFilters } from './utils'
 
 export const AppGroupFilters = ({
     appListOptions,
@@ -37,6 +42,7 @@ export const AppGroupFilters = ({
     onSelectSavedFilter,
     onSelectApps,
     onChangeAppFilters,
+    onClearAllFilters,
     openCreateGroup,
     openDeleteGroup,
 }: AppGroupFiltersProps) => {
@@ -106,12 +112,14 @@ export const AppGroupFilters = ({
             ...appFilterPropsMap,
         }
 
+    const isFilterApplied = !!(selectedGroupFilter || selectedAppList.length || getHasAppGroupAppFilters(appFilters))
+
     return (
         <GroupedFilterSelectPicker<AppGroupFilterKey>
             id="app-group-filters"
             width={240}
             triggerLabel={selectedGroupFilter?.label ?? `${shownAppCount}/${appListOptions.length} Applications`}
-            isFilterApplied={!!(selectedGroupFilter || selectedAppList.length || getHasAppGroupAppFilters(appFilters))}
+            isFilterApplied={isFilterApplied}
             options={[
                 {
                     groupLabel: 'Choose apps',
@@ -120,16 +128,33 @@ export const AppGroupFilters = ({
                             id: AppGroupFilterKey.SAVED_FILTERS,
                             label: 'Saved filters',
                             startIcon: { name: 'ic-application-group' },
+                            trailingItem: getAppliedFilterTrailingItem(!!selectedGroupFilter),
                         },
                         {
                             id: AppGroupFilterKey.APPLICATIONS,
                             label: 'Applications',
                             startIcon: { name: 'ic-application' },
+                            trailingItem: getAppliedFilterTrailingItem(!!pickedAppList.length),
                         },
                     ],
                 },
                 { groupLabel: 'Filter by', items: appFilterMenuItems },
             ]}
+            // Clears the saved filter, picked apps, App Status, Project and Tags
+            footerConfig={
+                isFilterApplied
+                    ? {
+                          type: 'button',
+                          buttonProps: {
+                              text: 'Clear All Filters',
+                              dataTestId: 'app-group-filters-clear-all',
+                              variant: ButtonVariantType.borderLess,
+                              startIcon: <Icon name="ic-close-small" color={null} />,
+                              onClick: onClearAllFilters,
+                          },
+                      }
+                    : undefined
+            }
             filterSelectPickerPropsMap={filterSelectPickerPropsMap}
         />
     )
