@@ -88,6 +88,7 @@ export const AppGroupFilters = ({
             // With a saved filter applied, nothing shows as picked: a click replaces the saved filter with that app
             selectedAppList={pickedAppList}
             selectedAppCount={selectedAppList.length}
+            shownAppCount={shownAppCount}
             totalAppCount={appListOptions.length}
             onChange={onSelectApps}
             canSaveSelection={!!pickedAppList.length}

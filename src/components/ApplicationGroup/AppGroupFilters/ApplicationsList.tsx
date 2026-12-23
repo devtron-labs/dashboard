@@ -36,6 +36,7 @@ export const ApplicationsList = ({
     appListOptions,
     selectedAppList,
     selectedAppCount,
+    shownAppCount,
     totalAppCount,
     onChange,
     canSaveSelection,
@@ -110,7 +111,7 @@ export const ApplicationsList = ({
             </div>
             <div className="flex dc__content-space bg__tertiary px-12 py-6">
                 <span className="fs-12 fw-6 lh-20 cn-9">
-                    Working with {selectedAppCount || totalAppCount}/{totalAppCount} applications
+                    Working with {shownAppCount}/{totalAppCount} applications
                 </span>
                 {!!selectedAppCount && (
                     <button
