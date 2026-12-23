@@ -27,22 +27,10 @@ import {
 
 import { GroupOptionType } from '../AppGroup.types'
 import { SavedFiltersListProps } from './types'
-import { getFilterCriteriaSummary } from './utils'
-
-// A saved filter is not compared with App Status, Project and Tags, as applying it replaces them.
-// Only one with none of its apps here gets a warning.
-const getNoAppsWarning = (group: GroupOptionType, envAppIdSet: Set<number>): string | null => {
-    if ((group.appIds ?? []).some((appId) => envAppIdSet.has(appId))) {
-        return null
-    }
-    return group.filterCriteria ? 'Matches no apps right now' : 'None of its apps are in this environment'
-}
 
 export const SavedFiltersList = ({
     groupFilterOptions,
     selectedGroupFilter,
-    envAppIdSet,
-    projectNameMap,
     onSelect,
     openCreateGroup,
     openDeleteGroup,
@@ -72,10 +60,6 @@ export const SavedFiltersList = ({
 
     const renderRow = (group: GroupOptionType) => {
         const isSelected = selectedGroupFilter?.value === group.value
-        const criteriaSummary = group.filterCriteria
-            ? getFilterCriteriaSummary(group.filterCriteria, projectNameMap)
-            : ''
-        const noAppsWarning = getNoAppsWarning(group, envAppIdSet)
 
         return (
             <div
@@ -94,12 +78,6 @@ export const SavedFiltersList = ({
                             {group.label}
                         </span>
                     </Tooltip>
-                    {criteriaSummary && (
-                        <span className="fs-12 lh-18 cn-7 dc__truncate mw-100" data-testid="saved-filter-criteria">
-                            {criteriaSummary}
-                        </span>
-                    )}
-                    {noAppsWarning && <span className="fs-12 lh-18 dc__truncate mw-100 cy-7">{noAppsWarning}</span>}
                 </button>
                 <div className="flex dc__gap-4 dc__no-shrink">
                     <div className="dc__visible-hover--child flex dc__gap-4">

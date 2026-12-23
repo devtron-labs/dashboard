@@ -56,6 +56,7 @@ import { CONTEXT_NOT_AVAILABLE_ERROR, DeleteComponentsName } from '../../config/
 import { EditDescRequest } from '../app/types'
 import {
     ErrorBoundary,
+    deepEqual,
     getAndSetAppGroupFilters,
     getAppGroupAppFiltersFromLocalStorage,
     setAppGroupAppFiltersInLocalStorage,
@@ -489,6 +490,10 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
     // What the user chose last applies: a saved filter replaces picked apps and App Status, Project and Tags,
     // and picking apps or changing those filters replaces an applied saved filter
     const handleChangeAppFilters = (updatedAppFilters: AppGroupAppFilters) => {
+        // Closing a picker applies it again; with nothing changed, keep the saved filter
+        if (deepEqual(updatedAppFilters, appFilters)) {
+            return
+        }
         if (selectedGroup) {
             updateSelection([], null)
         }
@@ -648,7 +653,6 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
             selectedAppList={selectedAppList}
             groupFilterOptions={groupFilterOptions}
             selectedGroupFilter={selectedGroup}
-            envAppIdSet={envAppIdSet}
             matchingAppIdSet={matchingAppIdSet}
             appFilters={appFilters}
             projectConfig={projectConfig}

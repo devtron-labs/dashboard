@@ -21,7 +21,7 @@ import { FilterSelectPickerProps, getUniqueId, SelectPickerOptionType } from '@d
 import { APP_STATUS_FILTER_OPTIONS } from '@Components/app/list-new/Constants'
 import LabelSelectorForm from '@Components/app/list-new/LabelSelectorForm'
 import { AppListFilterLabelType } from '@Components/app/list-new/types'
-import { getLabelSelectorChipValue, getTagFiltersPayload } from '@Components/app/list-new/utils'
+import { getTagFiltersPayload } from '@Components/app/list-new/utils'
 
 import {
     AppGroupAppFilters,
@@ -65,23 +65,6 @@ const APP_STATUS_LABEL_MAP: Record<string, string> = Object.fromEntries(
 
 export const getAppStatusLabel = (status: string): string => APP_STATUS_LABEL_MAP[status] ?? status
 
-/**
- * One-line summary of a filter-based saved filter, e.g. "App Status: Healthy · Project: qa"
- */
-export const getFilterCriteriaSummary = (
-    criteria: AppGroupFilterCriteriaDTO,
-    projectNameMap: Record<string, string>,
-): string =>
-    [
-        criteria.appStatuses?.length ? `App Status: ${criteria.appStatuses.map(getAppStatusLabel).join(', ')}` : '',
-        criteria.teams?.length
-            ? `Project: ${criteria.teams.map((teamId) => projectNameMap[teamId] ?? teamId).join(', ')}`
-            : '',
-        criteria.tagFilters?.length ? `Tags: ${criteria.tagFilters.map(getLabelSelectorChipValue).join(', ')}` : '',
-    ]
-        .filter(Boolean)
-        .join(' · ')
-
 const getAppliedOptions = (values: string[], getLabel: (value: string) => string): SelectPickerOptionType[] =>
     values.map((value) => ({ label: getLabel(value), value }))
 
@@ -121,8 +104,14 @@ export const getAppFilterPickerConfig = ({
               }
             : undefined
 
+    // Rows without a key are dropped, as on the Applications list
+    const getAppFiltersWithLabelSelectors = (labelSelectors: AppListFilterLabelType[]) => ({
+        ...appFilters,
+        labelSelectors: labelSelectors.filter(({ key }) => !!key?.trim()),
+    })
+
     const handleApplyLabelSelectors = (labelSelectors: AppListFilterLabelType[]): void => {
-        onChange({ ...appFilters, labelSelectors })
+        onChange(getAppFiltersWithLabelSelectors(labelSelectors))
     }
 
     const renderLabelSelectorForm = (closePopover: () => void, scrollableRef: MutableRefObject<HTMLDivElement>) => (
@@ -138,7 +127,8 @@ export const getAppFilterPickerConfig = ({
                               dataTestId: `${idPrefix}-tags-save-selection`,
                               isDisabled: saveSelection.isDisabled,
                               tooltipContent: saveSelection.tooltipContent,
-                              onClick: (labelSelectors) => saveSelection.onSave({ ...appFilters, labelSelectors }),
+                              onClick: (labelSelectors) =>
+                                  saveSelection.onSave(getAppFiltersWithLabelSelectors(labelSelectors)),
                           }
                         : undefined
                 }
@@ -185,7 +175,8 @@ export const getAppFilterPickerConfig = ({
             [AppGroupFilterKey.TAGS]: {
                 variant: 'popover',
                 component: renderLabelSelectorForm,
-                popoverConfig: { width: 560, position: 'bottom' },
+                // A centred popover is moved with a CSS transform, which clips the operator dropdown
+                popoverConfig: { width: 560, position: 'bottom', alignment: 'end' },
             },
         },
     }

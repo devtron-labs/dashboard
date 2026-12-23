@@ -28,7 +28,6 @@ export const AppGroupFilters = ({
     selectedAppList,
     groupFilterOptions,
     selectedGroupFilter,
-    envAppIdSet,
     matchingAppIdSet,
     appFilters,
     projectConfig,
@@ -68,8 +67,6 @@ export const AppGroupFilters = ({
         <SavedFiltersList
             groupFilterOptions={groupFilterOptions}
             selectedGroupFilter={selectedGroupFilter}
-            envAppIdSet={envAppIdSet}
-            projectNameMap={projectConfig.projectNameMap}
             onSelect={onSelectSavedFilter}
             openCreateGroup={openCreateGroup}
             openDeleteGroup={openDeleteGroup}
@@ -113,7 +110,7 @@ export const AppGroupFilters = ({
         <GroupedFilterSelectPicker<AppGroupFilterKey>
             id="app-group-filters"
             width={240}
-            triggerLabel={`${shownAppCount}/${appListOptions.length} Applications`}
+            triggerLabel={selectedGroupFilter?.label ?? `${shownAppCount}/${appListOptions.length} Applications`}
             isFilterApplied={!!(selectedGroupFilter || selectedAppList.length || getHasAppGroupAppFilters(appFilters))}
             options={[
                 {
