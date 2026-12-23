@@ -44,7 +44,7 @@ const SAVE_SELECTION_AS_FILTER_LABEL = 'Save selection as filter'
  * A small red dot at the end of a filter menu row that is applied, like the one on the filter button
  */
 export const getAppliedFilterTrailingItem = (isApplied: boolean): ActionMenuItemType['trailingItem'] =>
-    isApplied ? { type: 'icon', config: { name: 'ic-diff-updated', color: 'R500' } } : undefined
+    isApplied ? { type: 'icon', config: { name: 'ic-dot', color: 'R500' } } : undefined
 
 export const getHasAppGroupAppFilters = ({ appStatus, project, labelSelectors }: AppGroupAppFilters): boolean =>
     !!(appStatus.length || project.length || labelSelectors.length)
@@ -201,8 +201,7 @@ export const getAppFilterPickerConfig = ({
             [AppGroupFilterKey.TAGS]: {
                 variant: 'popover',
                 component: renderLabelSelectorForm,
-                // A centred popover is moved with a CSS transform, which clips the operator dropdown
-                popoverConfig: { width: 560, position: 'bottom', alignment: 'end' },
+                popoverConfig: { width: 560, position: 'bottom' },
             },
         },
     }
