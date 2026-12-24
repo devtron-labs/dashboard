@@ -5,12 +5,27 @@ import {
     getUniqueId,
 } from '@devtron-labs/devtron-fe-common-lib'
 
+import { LabelSelectorPayloadType } from './AppListType'
 import {
     DEFAULT_LABEL_SELECTOR_OPERATOR,
     LABEL_OPERATOR_DISPLAY_TEXT,
     LABEL_OPERATORS_WITHOUT_VALUE,
 } from './Constants'
 import { AppListFilterLabelOperatorType, AppListFilterLabelTableHeaderType, AppListFilterLabelType } from './types'
+
+export const getTagFiltersPayload = (labelSelectors: AppListFilterLabelType[]): LabelSelectorPayloadType[] =>
+    labelSelectors
+        .filter((selector) => selector.key?.trim())
+        .map((selector) => ({
+            key: selector.key.trim(),
+            operator: selector.operator,
+            ...(selector.value?.trim() ? { value: selector.value.trim() } : {}),
+        }))
+
+export const getLabelSelectorChipValue = ({ key, operator, value }: LabelSelectorPayloadType): string =>
+    LABEL_OPERATORS_WITHOUT_VALUE.includes(operator)
+        ? `${key} ${LABEL_OPERATOR_DISPLAY_TEXT[operator]}`
+        : `${key} ${LABEL_OPERATOR_DISPLAY_TEXT[operator]} ${value}`
 
 export const getSelectorRowConfig = (
     selector?: AppListFilterLabelType,

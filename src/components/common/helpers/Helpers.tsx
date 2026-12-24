@@ -48,7 +48,12 @@ import { JUMP_TO_KIND_SHORT_NAMES, SIDEBAR_KEYS } from '../../ResourceBrowser/Co
 import { AUTO_SELECT } from '../../ClusterNodes/constants'
 import { PATTERNS } from '../../../config/constants'
 import { AppEnvLocalStorageKeyType, FilterParentType } from '@Components/ApplicationGroup/AppGroup.types'
-import { APP_GROUP_LOCAL_STORAGE_KEY, ENV_GROUP_LOCAL_STORAGE_KEY } from '@Components/ApplicationGroup/Constants'
+import { AppGroupAppFilters } from '@Components/ApplicationGroup/AppGroupFilters/types'
+import {
+    APP_GROUP_APP_FILTERS_LOCAL_STORAGE_KEY,
+    APP_GROUP_LOCAL_STORAGE_KEY,
+    ENV_GROUP_LOCAL_STORAGE_KEY,
+} from '@Components/ApplicationGroup/Constants'
 import { GetAndSetAppGroupFiltersParamsType, SetFiltersInLocalStorageParamsType } from './types'
 import { HOST_ERROR_MESSAGE } from '@Config/constantMessaging'
 
@@ -1156,6 +1161,18 @@ export const getAndSetAppGroupFilters = ({
             return
         }
 
+        // Application Groups use the latest saved filter, as its apps can change (a filter-based one, or edited since)
+        const latestGroup =
+            filterParentType === FilterParentType.env && filteredLocalStorageGroupList.length
+                ? groupFilterOptions.find(({ value }) => value === filteredLocalStorageGroupList[0].value)
+                : null
+        if (latestGroup) {
+            const groupAppIds = new Set(latestGroup.appIds ?? [])
+            setSelectedAppList(appListOptions.filter(({ value }) => groupAppIds.has(+value)))
+            setSelectedGroupFilter([latestGroup])
+            return
+        }
+
         setSelectedAppList(filteredLocalStorageResourceList)
         setSelectedGroupFilter(filteredLocalStorageGroupList)
     } catch {
@@ -1178,6 +1195,49 @@ export const setAppGroupFilterInLocalStorage = ({
         localStorage.setItem(localStorageKey, JSON.stringify(Array.from(localStoredMap)))
     } catch {
         localStorage.setItem(localStorageKey, '')
+    }
+}
+
+const getStoredAppGroupAppFilters = (): Record<string, AppGroupAppFilters> => {
+    const localStorageValue = localStorage.getItem(APP_GROUP_APP_FILTERS_LOCAL_STORAGE_KEY)
+    return localStorageValue ? JSON.parse(localStorageValue) : {}
+}
+
+/**
+ * App Status, Project and Tags last applied in this environment, or null
+ */
+export const getAppGroupAppFiltersFromLocalStorage = (envId: string): AppGroupAppFilters | null => {
+    try {
+        const storedFilters = getStoredAppGroupAppFilters()[envId]
+        if (!storedFilters) {
+            return null
+        }
+        return {
+            appStatus: Array.isArray(storedFilters.appStatus) ? storedFilters.appStatus : [],
+            project: Array.isArray(storedFilters.project) ? storedFilters.project : [],
+            labelSelectors: Array.isArray(storedFilters.labelSelectors) ? storedFilters.labelSelectors : [],
+        }
+    } catch {
+        localStorage.removeItem(APP_GROUP_APP_FILTERS_LOCAL_STORAGE_KEY)
+        return null
+    }
+}
+
+/**
+ * Keeps App Status, Project and Tags for this environment; with none applied, its entry is removed
+ */
+export const setAppGroupAppFiltersInLocalStorage = (envId: string, appFilters: AppGroupAppFilters) => {
+    try {
+        const storedFilters = getStoredAppGroupAppFilters()
+        const { appStatus, project, labelSelectors } = appFilters
+        if (appStatus.length || project.length || labelSelectors.length) {
+            storedFilters[envId] = appFilters
+        } else {
+            delete storedFilters[envId]
+        }
+        localStorage.setItem(APP_GROUP_APP_FILTERS_LOCAL_STORAGE_KEY, JSON.stringify(storedFilters))
+    } catch {
+        localStorage.removeItem(APP_GROUP_APP_FILTERS_LOCAL_STORAGE_KEY)
     }
 }
 

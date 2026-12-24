@@ -89,6 +89,7 @@ const EnvironmentOverview = ({
     description,
     getAppListData,
     handleSaveDescription,
+    projectNameMap = {},
 }: AppGroupDetailDefaultType) => {
     // STATES
     const [loading, setLoading] = useState<boolean>(false)
@@ -305,6 +306,7 @@ const EnvironmentOverview = ({
             app: {
                 id: appInfo.appId,
                 name: appInfo.application,
+                project: projectNameMap[appInfo.teamId] ?? '',
                 commits: appInfo.commits,
                 deployedAt: appInfo.lastDeployed,
                 status: appInfo.appStatus,

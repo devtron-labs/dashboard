@@ -25,7 +25,7 @@ import {
 } from './types'
 import { getEmptyLabelSelector, getSelectorRowConfig, getSelectorsErrorState } from './utils'
 
-const LabelSelectorForm = ({ closePopover, initialLabels, onApply }: LabelSelectorFormProps) => {
+const LabelSelectorForm = ({ closePopover, initialLabels, onApply, secondaryFooterAction }: LabelSelectorFormProps) => {
     const [selectors, setSelectors] = useState<AppListFilterLabelType[]>(() =>
         initialLabels.length ? initialLabels : [getEmptyLabelSelector()],
     )
@@ -91,7 +91,8 @@ const LabelSelectorForm = ({ closePopover, initialLabels, onApply }: LabelSelect
         setCellError(getSelectorsErrorState(updatedSelectors))
     }
 
-    const handleApply = () => {
+    // Shows the errors, if any, and returns whether the tags can be applied
+    const validateSelectors = (): boolean => {
         const errors = getSelectorsErrorState(selectors)
         setCellError(errors)
 
@@ -100,12 +101,52 @@ const LabelSelectorForm = ({ closePopover, initialLabels, onApply }: LabelSelect
                 variant: ToastVariantType.error,
                 description: 'Please fix the errors before applying.',
             })
+            return false
+        }
+
+        return true
+    }
+
+    const handleApply = () => {
+        if (!validateSelectors()) {
             return
         }
 
         onApply(selectors)
         closePopover()
     }
+
+    const showSecondaryFooterAction = !!secondaryFooterAction && selectors.some(({ key }) => !!key?.trim())
+
+    const handleSecondaryFooterActionClick = () => {
+        if (!validateSelectors()) {
+            return
+        }
+
+        onApply(selectors)
+        closePopover()
+        secondaryFooterAction.onClick(selectors)
+    }
+
+    const actionButtons = (
+        <>
+            <Button
+                dataTestId="label-selector-form-cancel"
+                text="Cancel"
+                onClick={closePopover}
+                size={ComponentSizeType.medium}
+                variant={ButtonVariantType.secondary}
+                style={ButtonStyleType.neutral}
+            />
+
+            <Button
+                dataTestId="label-selector-form-apply"
+                text="Apply"
+                onClick={handleApply}
+                size={ComponentSizeType.medium}
+            />
+        </>
+    )
 
     return (
         <div className="flexbox-col dc__gap-16 p-16">
@@ -124,23 +165,23 @@ const LabelSelectorForm = ({ closePopover, initialLabels, onApply }: LabelSelect
                 cellError={cellError}
             />
 
-            <div className="flexbox dc__content-end dc__gap-8">
-                <Button
-                    dataTestId="label-selector-form-cancel"
-                    text="Cancel"
-                    onClick={closePopover}
-                    size={ComponentSizeType.medium}
-                    variant={ButtonVariantType.secondary}
-                    style={ButtonStyleType.neutral}
-                />
-
-                <Button
-                    dataTestId="label-selector-form-apply"
-                    text="Apply"
-                    onClick={handleApply}
-                    size={ComponentSizeType.medium}
-                />
-            </div>
+            {showSecondaryFooterAction ? (
+                <div className="flexbox dc__content-space dc__align-items-center dc__gap-8">
+                    <Button
+                        dataTestId={secondaryFooterAction.dataTestId}
+                        text={secondaryFooterAction.text}
+                        onClick={handleSecondaryFooterActionClick}
+                        size={ComponentSizeType.medium}
+                        variant={ButtonVariantType.text}
+                        disabled={secondaryFooterAction.isDisabled}
+                        showTooltip={!!secondaryFooterAction.tooltipContent}
+                        tooltipProps={{ content: secondaryFooterAction.tooltipContent }}
+                    />
+                    <div className="flexbox dc__gap-8">{actionButtons}</div>
+                </div>
+            ) : (
+                <div className="flexbox dc__content-end dc__gap-8">{actionButtons}</div>
+            )}
         </div>
     )
 }

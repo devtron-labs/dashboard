@@ -50,13 +50,13 @@
 
     &__variable-cell {
         display: grid;
-        grid-template-columns: 150px 200px 110px 120px minmax(200px, 1fr);
+        grid-template-columns: 140px 150px 200px 110px 120px minmax(200px, 1fr);
         column-gap: 16px;
         align-items: center;
         transition: grid-template-columns 0.2s ease-in-out;
 
         &--last-deployed-expanded {
-            grid-template-columns: 150px 280px 110px 120px minmax(200px, 1fr);
+            grid-template-columns: 140px 150px 280px 110px 120px minmax(200px, 1fr);
         }
     }
 }

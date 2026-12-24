@@ -16,6 +16,7 @@
 
 import { EnvironmentListHelmResult, EnvListMinDTO, handleUTCTime } from '@devtron-labs/devtron-fe-common-lib'
 import { AppListFilterConfig, AppListPayloadType } from '../list-new/AppListType'
+import { getTagFiltersPayload } from '../list-new/utils'
 import { Environment, GetEnvironmentsFromClusterNamespaceProps } from './types'
 
 const getEnvironmentsFromClusterNamespace = ({
@@ -162,12 +163,6 @@ export const getDevtronAppListPayload = (
               }),
         teams: project.map((team) => +team),
         namespaces: namespace,
-        tagFilters: labelSelectors
-            .filter((s) => s.key?.trim())
-            .map((s) => ({
-                key: s.key.trim(),
-                operator: s.operator,
-                ...(s.value?.trim() ? { value: s.value.trim() } : {}),
-            })),
+        tagFilters: getTagFiltersPayload(labelSelectors),
     }
 }

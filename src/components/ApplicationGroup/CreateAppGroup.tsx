@@ -14,17 +14,20 @@
  * limitations under the License.
  */
 
-import { useEffect, useRef, useState, type JSX } from 'react'
+import { useEffect, useMemo, useState, type JSX } from 'react'
 import {
     Checkbox,
     CHECKBOX_VALUE,
     ConditionalWrap,
     CustomInput,
     Drawer,
+    ErrorScreenManager,
     GenericEmptyState,
+    GroupedFilterSelectPicker,
     NO_MATCHING_RESULT,
     Progressing,
     SearchBar,
+    SegmentedControl,
     showError,
     stopPropagation,
     TabGroup,
@@ -32,6 +35,7 @@ import {
     Textarea,
     ToastManager,
     ToastVariantType,
+    useQuery,
 } from '@devtron-labs/devtron-fe-common-lib'
 import { useParams } from 'react-router-dom'
 import Tippy from '@tippyjs/react'
@@ -39,9 +43,21 @@ import Close from '../../assets/icons/ic-close.svg?react'
 import CheckIcon from '../../assets/icons/ic-check.svg?react'
 import Abort from '../../assets/icons/ic-abort.svg?react'
 import Info from '../../assets/icons/ic-info-outline-grey.svg'
-import { CreateGroupType, CreateTypeOfAppListType, FilterParentType } from './AppGroup.types'
+import { AppGroupListType, CreateGroupType, CreateTypeOfAppListType, FilterParentType } from './AppGroup.types'
 import { CreateGroupTabs, CREATE_GROUP_TABS, FILTER_NAME_REGEX } from './Constants'
-import { createEnvGroup } from './AppGroup.service'
+import { createEnvGroup, getFilteredAppGroupList } from './AppGroup.service'
+import {
+    AppFilterPickerKey,
+    AppGroupAppFilters,
+    AppGroupFilterChips,
+    ChooseAppsBy,
+    EMPTY_APP_GROUP_APP_FILTERS,
+    getAppFilterPickerConfig,
+    getFilterCriteriaDTO,
+    getHasAppGroupAppFilters,
+} from './AppGroupFilters'
+
+import './CreateAppGroup.scss'
 
 export default function CreateAppGroup({
     appList,
@@ -49,9 +65,9 @@ export default function CreateAppGroup({
     closePopup,
     unAuthorizedApps,
     filterParentType,
+    filterModeConfig,
 }: CreateGroupType) {
     const { appId, envId } = useParams<{ appId: string; envId: string }>()
-    const CreateGroupRef = useRef<HTMLDivElement>(null)
     const [isLoading, setLoading] = useState(false)
     const [showErrorMsg, setShowErrorMsg] = useState(false)
     const [appGroupName, setAppGroupName] = useState<string>(selectedAppGroup?.label ?? '')
@@ -65,17 +81,30 @@ export default function CreateAppGroup({
     const [selectedAppsCount, setSelectedAppsCount] = useState<number>(0)
     const [unauthorizedAppList, setUnauthorizedAppList] = useState<CreateTypeOfAppListType[]>([])
     const [authorizedAppList, setAuthorizedAppList] = useState<CreateTypeOfAppListType[]>([])
+    const [chooseAppsBy, setChooseAppsBy] = useState<ChooseAppsBy>(
+        filterModeConfig?.defaultChooseAppsBy ?? ChooseAppsBy.PICK,
+    )
+    const [matchAppFilters, setMatchAppFilters] = useState<AppGroupAppFilters>(
+        filterModeConfig?.initialAppFilters ?? EMPTY_APP_GROUP_APP_FILTERS,
+    )
 
     const filterParentTypeMsg = filterParentType === FilterParentType.app ? 'environment' : 'application'
-    const outsideClickHandler = (evt): void => {
-        if (
-            CreateGroupRef.current &&
-            !CreateGroupRef.current.contains(evt.target) &&
-            typeof closePopup === 'function'
-        ) {
-            closePopup(evt)
-        }
-    }
+    const isEdit = !!selectedAppGroup?.value
+    const isMatchFilters = !!filterModeConfig && chooseAppsBy === ChooseAppsBy.MATCH
+    const hasMatchFilters = getHasAppGroupAppFilters(matchAppFilters)
+    const matchFilterCriteria = useMemo(() => getFilterCriteriaDTO(matchAppFilters), [matchAppFilters])
+
+    const {
+        data: matchingApps,
+        isFetching: isMatchingAppsLoading,
+        error: matchingAppsError,
+        refetch: refetchMatchingApps,
+    } = useQuery<AppGroupListType, AppGroupListType['apps']>({
+        queryKey: ['app-group-filter-preview', envId, matchFilterCriteria],
+        queryFn: ({ signal }) => getFilteredAppGroupList(+envId, matchFilterCriteria, signal),
+        select: ({ result }) => result?.apps ?? [],
+        enabled: isMatchFilters && hasMatchFilters,
+    })
 
     const validateName = (name: string) => {
         if (!name) {
@@ -88,13 +117,6 @@ export default function CreateAppGroup({
             setShowErrorMsg(false)
         }
     }
-
-    useEffect(() => {
-        document.addEventListener('click', outsideClickHandler)
-        return (): void => {
-            document.removeEventListener('click', outsideClickHandler)
-        }
-    }, [outsideClickHandler])
 
     useEffect(() => {
         if (appList?.length) {
@@ -115,7 +137,7 @@ export default function CreateAppGroup({
     const renderHeaderSection = (): JSX.Element => {
         return (
             <div className="flex flex-align-center flex-justify dc__border-bottom bg__primary py-12 px-20">
-                <h2 className="fs-16 fw-6 lh-1-43 m-0">Save filter</h2>
+                <h2 className="fs-16 fw-6 lh-1-43 m-0">{filterModeConfig && isEdit ? 'Edit filter' : 'Save filter'}</h2>
                 <button
                     type="button"
                     className="dc__transparent flex icon-dim-24"
@@ -334,8 +356,7 @@ export default function CreateAppGroup({
         }
     }
 
-    // called when showErrorMsg is true
-    const nameErrorMessage = (): string => {
+    const nameErrorMessage = (): string | null => {
         if (!appGroupName) {
             return 'Group name is required field'
         }
@@ -345,7 +366,144 @@ export default function CreateAppGroup({
         if (!FILTER_NAME_REGEX.test(appGroupName)) {
             return 'Min 3 chars; Start with alphabet; End with alphanumeric; Use only lowercase; Allowed:(-); Do not use spaces'
         }
+        return null
     }
+
+    const descriptionErrorMessage = appGroupDescription?.length > 50 ? 'Max 50 char is allowed in description' : null
+
+    // A saved filter is either picked applications or matched filters:
+    // while one side has a choice, the other is disabled
+    const chooseAppsBySegments = [
+        {
+            label: 'Pick applications',
+            value: ChooseAppsBy.PICK,
+            isDisabled: hasMatchFilters,
+            tooltipProps: hasMatchFilters ? { content: 'Remove the filters to pick applications' } : undefined,
+        },
+        {
+            label: 'Match filters',
+            value: ChooseAppsBy.MATCH,
+            isDisabled: selectedAppsCount > 0,
+            tooltipProps:
+                selectedAppsCount > 0 ? { content: 'Remove the picked applications to match filters' } : undefined,
+        },
+    ]
+
+    const handleChooseAppsByChange = ({ value }: { value: ChooseAppsBy }): void => {
+        setChooseAppsBy(value)
+    }
+
+    const clearSelectedApps = (): void => {
+        setSelectedAppsMap({})
+        setSelectedAppsCount(0)
+        appFilterAuthorizedList()
+    }
+
+    const renderMatchingApps = (): JSX.Element => {
+        if (!hasMatchFilters) {
+            return (
+                <GenericEmptyState
+                    title="Add a filter"
+                    subTitle="This filter will hold every app that matches App Status, Project and Tags."
+                    image={Info}
+                    imageClassName="h-20 scn-6"
+                />
+            )
+        }
+        if (isMatchingAppsLoading) {
+            return <Progressing />
+        }
+        if (matchingAppsError) {
+            return <ErrorScreenManager code={matchingAppsError.code} reload={refetchMatchingApps} />
+        }
+        return (
+            <div className="flexbox-col" data-testid="filter-preview">
+                <span className="fs-12 fw-6 lh-20 cn-7 py-4">
+                    Matching applications ({matchingApps?.length ?? 0} right now)
+                </span>
+                {matchingApps?.length ? (
+                    matchingApps.map((app) => (
+                        <span key={app.appId} className="fs-13 lh-20 cn-9 p-8 dc__hover-n50">
+                            {app.appName}
+                        </span>
+                    ))
+                ) : (
+                    <span className="fs-13 lh-20 cn-7 p-8">No applications match these filters right now.</span>
+                )}
+            </div>
+        )
+    }
+
+    const renderMatchFilters = (): JSX.Element => {
+        const { menuItems, filterSelectPickerPropsMap } = getAppFilterPickerConfig({
+            idPrefix: 'save-filter',
+            appFilters: matchAppFilters,
+            onChange: setMatchAppFilters,
+            projectConfig: filterModeConfig.projectConfig,
+            isArgoInstalled: filterModeConfig.isArgoInstalled,
+        })
+
+        return (
+            <div className="flexbox-col dc__gap-12 flex-grow-1">
+                <div className="flexbox dc__gap-12 dc__align-items-center">
+                    <GroupedFilterSelectPicker<AppFilterPickerKey>
+                        id="save-filter-filters"
+                        width={200}
+                        isFilterApplied={hasMatchFilters}
+                        options={[{ items: menuItems }]}
+                        filterSelectPickerPropsMap={filterSelectPickerPropsMap}
+                    />
+                    <span className="fs-12 lh-18 cn-7">
+                        Saved as filters, not a list: the apps change as their status, project or tags change.
+                    </span>
+                </div>
+                <AppGroupFilterChips
+                    appFilters={matchAppFilters}
+                    projectNameMap={filterModeConfig.projectConfig.projectNameMap}
+                    onChangeAppFilters={setMatchAppFilters}
+                    onClearAll={() => setMatchAppFilters(EMPTY_APP_GROUP_APP_FILTERS)}
+                />
+                {renderMatchingApps()}
+            </div>
+        )
+    }
+
+    const renderPickApps = (): JSX.Element => (
+        <div className="flexbox-col flex-grow-1">
+            <div className={`${filterModeConfig ? 'flex dc__content-space ' : ''}dc__border-bottom mb-8`}>
+                <TabGroup
+                    tabs={[
+                        renderTabItem(
+                            filterParentType === FilterParentType.app
+                                ? CreateGroupTabs.SELECTED_ENV
+                                : CreateGroupTabs.SELECTED_APPS,
+                            selectedAppsCount,
+                        ),
+                        renderTabItem(
+                            filterParentType === FilterParentType.app
+                                ? CreateGroupTabs.ALL_ENV
+                                : CreateGroupTabs.ALL_APPS,
+                            appList.length,
+                        ),
+                    ]}
+                    hideTopPadding
+                />
+                {filterModeConfig && selectedAppsCount > 0 && (
+                    <button
+                        type="button"
+                        className="dc__transparent fs-13 fw-6 lh-20 cb-5 p-0"
+                        onClick={clearSelectedApps}
+                        data-testid="save-filter-clear-selected-apps"
+                    >
+                        Clear all
+                    </button>
+                )}
+            </div>
+            {selectedTab === CreateGroupTabs.SELECTED_APPS || selectedTab === CreateGroupTabs.SELECTED_ENV
+                ? renderSelectedApps()
+                : renderAllApps()}
+        </div>
+    )
 
     const renderBodySection = (): JSX.Element => {
         if (isLoading) {
@@ -372,37 +530,46 @@ export default function CreateAppGroup({
                         value={appGroupDescription}
                         name="description"
                         onChange={onInputChange}
-                        error={
-                            showErrorMsg && appGroupDescription?.length > 50 && 'Max 50 char is allowed in description'
-                        }
+                        error={showErrorMsg && descriptionErrorMessage}
                     />
                 </div>
-                <div className="flexbox-col flex-grow-1">
-                    <div className="dc__border-bottom mb-8">
-                        <TabGroup
-                            tabs={[
-                                renderTabItem(
-                                    filterParentType === FilterParentType.app
-                                        ? CreateGroupTabs.SELECTED_ENV
-                                        : CreateGroupTabs.SELECTED_APPS,
-                                    selectedAppsCount,
-                                ),
-                                renderTabItem(
-                                    filterParentType === FilterParentType.app
-                                        ? CreateGroupTabs.ALL_ENV
-                                        : CreateGroupTabs.ALL_APPS,
-                                    appList.length,
-                                ),
-                            ]}
-                            hideTopPadding
+                {filterModeConfig && (
+                    <div className="flexbox-col dc__gap-6 mb-16 create-app-group__choose-apps-by">
+                        <span className="fs-13 lh-20 cn-7">Choose apps by</span>
+                        <SegmentedControl
+                            name="save-filter-choose-apps-by"
+                            segments={chooseAppsBySegments}
+                            value={chooseAppsBy}
+                            onChange={handleChooseAppsByChange}
                         />
                     </div>
-                    {selectedTab === CreateGroupTabs.SELECTED_APPS || selectedTab === CreateGroupTabs.SELECTED_ENV
-                        ? renderSelectedApps()
-                        : renderAllApps()}
-                </div>
+                )}
+                {isMatchFilters ? renderMatchFilters() : renderPickApps()}
             </div>
         )
+    }
+
+    const getPayload = () => {
+        const basePayload = {
+            id: selectedAppGroup ? +selectedAppGroup.value : null,
+            name: appGroupName,
+            description: appGroupDescription,
+            groupType: filterParentType,
+        }
+
+        // Match filters: the backend works out the apps and checks permission on them
+        if (isMatchFilters) {
+            return { ...basePayload, resourceIds: [], filterCriteria: matchFilterCriteria }
+        }
+
+        // Picked apps: apps the user can't manage are left out, as on develop
+        const appListIds = new Set(appList.filter((app) => !unAuthorizedApps.get(app.appName)).map((app) => +app.id))
+        return {
+            ...basePayload,
+            resourceIds: Object.keys(selectedAppsMap)
+                .map(Number)
+                .filter((selectedAppId) => appListIds.has(selectedAppId)),
+        }
     }
 
     const handleSave = async (e): Promise<void> => {
@@ -418,43 +585,20 @@ export default function CreateAppGroup({
             setShowErrorMsg(true)
             return
         }
-        if (selectedAppsCount === 0) {
+        if (isMatchFilters ? !hasMatchFilters : selectedAppsCount === 0) {
             ToastManager.showToast({
                 variant: ToastVariantType.error,
-                description: `Please select ${filterParentTypeMsg} to create group`,
+                description: isMatchFilters
+                    ? 'Add at least one filter to save'
+                    : `Please select ${filterParentTypeMsg} to create group`,
             })
             return
         }
         setLoading(true)
-        const _selectedAppIds = []
-        for (const _appId in selectedAppsMap) {
-            _selectedAppIds.push(+_appId)
-        }
-
-        const appListIds = []
-        appList.forEach((element) => {
-            if (!unAuthorizedApps.get(element.appName)) {
-                appListIds.push(+element.id)
-            }
-        })
-        const payloadAppIds = _selectedAppIds.filter((app) => {
-            if (appListIds.includes(app)) {
-                return true
-            }
-            return false
-        })
-
-        const payload = {
-            id: selectedAppGroup ? +selectedAppGroup.value : null,
-            name: appGroupName,
-            description: appGroupDescription,
-            resourceIds: payloadAppIds,
-            groupType: filterParentType,
-        }
 
         try {
             const id = filterParentType === FilterParentType.app ? appId : envId
-            const { result } = await createEnvGroup(id, payload, !!selectedAppGroup?.value)
+            const { result } = await createEnvGroup(id, getPayload(), isEdit)
             ToastManager.showToast({
                 variant: ToastVariantType.success,
                 description: 'Successfully saved',
@@ -470,19 +614,20 @@ export default function CreateAppGroup({
     const renderFooterSection = (): JSX.Element => {
         return (
             <div className="dc__border-top flex right bg__primary py-16 px-20 w-800">
-                <button className="cta cancel flex h-36 mr-12" onClick={closePopup}>
+                <button type="button" className="cta cancel flex h-36 mr-12" onClick={closePopup}>
                     Cancel
                 </button>
-                <button className="cta flex h-36" onClick={handleSave}>
-                    {selectedAppGroup?.value ? 'Update' : 'Save'}
+                <button type="button" className="cta flex h-36" onClick={handleSave} data-testid="save-filter-button">
+                    {isEdit ? 'Update' : 'Save'}
                 </button>
             </div>
         )
     }
 
     return (
-        <Drawer position="right" width="800px" onEscape={closePopup}>
-            <div className="bg__tertiary h-100 flexbox-col" ref={CreateGroupRef}>
+        <Drawer position="right" width="800px" onEscape={closePopup} onClose={closePopup}>
+            {/* Drawer closes on outside clicks; clicks inside, filter popovers included, stop here */}
+            <div className="bg__tertiary h-100 flexbox-col" onClick={stopPropagation} role="presentation">
                 {renderHeaderSection()}
                 {renderBodySection()}
                 {renderFooterSection()}
