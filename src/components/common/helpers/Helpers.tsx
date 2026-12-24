@@ -1223,6 +1223,9 @@ export const getAppGroupAppFiltersFromLocalStorage = (envId: string): AppGroupAp
     }
 }
 
+/**
+ * Keeps App Status, Project and Tags for this environment; with none applied, its entry is removed
+ */
 export const setAppGroupAppFiltersInLocalStorage = (envId: string, appFilters: AppGroupAppFilters) => {
     try {
         const storedFilters = getStoredAppGroupAppFilters()

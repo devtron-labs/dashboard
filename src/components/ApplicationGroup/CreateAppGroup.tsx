@@ -557,10 +557,12 @@ export default function CreateAppGroup({
             groupType: filterParentType,
         }
 
+        // Match filters: the backend works out the apps and checks permission on them
         if (isMatchFilters) {
             return { ...basePayload, resourceIds: [], filterCriteria: matchFilterCriteria }
         }
 
+        // Picked apps: apps the user can't manage are left out, as on develop
         const appListIds = new Set(appList.filter((app) => !unAuthorizedApps.get(app.appName)).map((app) => +app.id))
         return {
             ...basePayload,
@@ -624,6 +626,7 @@ export default function CreateAppGroup({
 
     return (
         <Drawer position="right" width="800px" onEscape={closePopup} onClose={closePopup}>
+            {/* Drawer closes on outside clicks; clicks inside, filter popovers included, stop here */}
             <div className="bg__tertiary h-100 flexbox-col" onClick={stopPropagation} role="presentation">
                 {renderHeaderSection()}
                 {renderBodySection()}

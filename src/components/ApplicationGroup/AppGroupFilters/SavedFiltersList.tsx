@@ -28,6 +28,9 @@ import {
 import { GroupOptionType } from '../AppGroup.types'
 import { SavedFiltersListProps } from './types'
 
+/**
+ * Saved filters in the header menu: a click applies one (again removes it); edit and delete show on hover
+ */
 export const SavedFiltersList = ({
     groupFilterOptions,
     selectedGroupFilter,

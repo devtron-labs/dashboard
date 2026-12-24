@@ -218,6 +218,7 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
         return (chosenAppIds ?? [...envAppIdSet]).filter((appId) => !matchingAppIdSet || matchingAppIdSet.has(appId))
     }, [selectedAppList, selectedGroup, matchingAppIdSet, envAppIdSet])
 
+    // filteredAppIds plus apps opened from an App Details link this visit
     const shownAppIds = useMemo<number[] | null>(() => {
         if (!filteredAppIds) {
             return null
@@ -473,6 +474,7 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
         }
     }
 
+    // Applies picked apps or a saved filter, and keeps it for this environment
     const updateSelection = (appList: MultiValue<OptionType>, group: GroupOptionType | null) => {
         const groupList = group ? [group] : []
         setSelectedAppList(appList)
@@ -501,6 +503,7 @@ function AppGroupDetails({ isSuperAdmin }: AppGroupAdminType) {
     }
 
     const handleSelectSavedFilter = (group: GroupOptionType | null) => {
+        // Only apps listed in this environment for the user: deleted apps and apps they can't see are left out
         const groupAppIds = new Set(group?.appIds ?? [])
         updateSelection(group ? appListOptions.filter(({ value }) => groupAppIds.has(+value)) : [], group)
         if (group && hasAppFilters) {

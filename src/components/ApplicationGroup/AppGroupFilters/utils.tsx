@@ -49,6 +49,9 @@ export const getAppliedFilterTrailingItem = (isApplied: boolean): ActionMenuItem
 export const getHasAppGroupAppFilters = ({ appStatus, project, labelSelectors }: AppGroupAppFilters): boolean =>
     !!(appStatus.length || project.length || labelSelectors.length)
 
+/**
+ * Body of the filtered app list, and a saved filter's filterCriteria; empty filters are left out
+ */
 export const getFilterCriteriaDTO = ({
     appStatus,
     project,
@@ -59,6 +62,9 @@ export const getFilterCriteriaDTO = ({
     ...(labelSelectors.length ? { tagFilters: getTagFiltersPayload(labelSelectors) } : {}),
 })
 
+/**
+ * A saved filter's filterCriteria back as page filters, e.g. to edit it
+ */
 export const getAppFiltersFromCriteria = (criteria: AppGroupFilterCriteriaDTO): AppGroupAppFilters => ({
     appStatus: criteria?.appStatuses ?? [],
     project: (criteria?.teams ?? []).map(String),
@@ -161,6 +167,7 @@ export const getAppFilterPickerConfig = ({
             trailingItem: getAppliedFilterTrailingItem(!!appFilters.labelSelectors.length),
         },
     ]
+    // App Status comes from Argo CD, so it is offered only when Argo CD is installed
     if (isArgoInstalled) {
         menuItems.unshift({
             id: AppGroupFilterKey.APP_STATUS,

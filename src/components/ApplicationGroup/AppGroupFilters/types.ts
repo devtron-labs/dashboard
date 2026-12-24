@@ -173,7 +173,13 @@ export interface AppGroupFilterChipsProps {
 }
 
 export interface CreateAppGroupFilterModeConfig {
+    /**
+     * Side of "Choose apps by" the drawer opens on
+     */
     defaultChooseAppsBy: ChooseAppsBy
+    /**
+     * Filters the drawer opens with on Match filters
+     */
     initialAppFilters: AppGroupAppFilters
     projectConfig: ProjectOptionsConfig
     isArgoInstalled: boolean

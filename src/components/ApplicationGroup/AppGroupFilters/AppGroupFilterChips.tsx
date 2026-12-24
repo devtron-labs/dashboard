@@ -21,6 +21,9 @@ import { getLabelSelectorChipValue } from '@Components/app/list-new/utils'
 import { AppGroupFilterChipsProps } from './types'
 import { getAppStatusLabel } from './utils'
 
+/**
+ * App Status, Project and Tags chips under Match filters in the Save/Edit drawer
+ */
 export const AppGroupFilterChips = ({
     appFilters,
     projectNameMap,

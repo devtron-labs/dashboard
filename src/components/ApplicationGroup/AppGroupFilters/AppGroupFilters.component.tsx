@@ -119,6 +119,7 @@ export const AppGroupFilters = ({
         <GroupedFilterSelectPicker<AppGroupFilterKey>
             id="app-group-filters"
             width={240}
+            // The applied saved filter's name, as on develop; otherwise apps shown / all apps
             triggerLabel={selectedGroupFilter?.label ?? `${shownAppCount}/${appListOptions.length} Applications`}
             isFilterApplied={isFilterApplied}
             options={[
